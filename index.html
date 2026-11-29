@@ -51,82 +51,40 @@
   .drop-zone-text { font-size: 0.95rem; color: #64748b; }
   .drop-zone-text b { color: #007aff; }
 
-  /* Khu vực nhập link IPA */
-  .url-box {
-    display: flex;
-    gap: 10px;
-    margin-top: 14px;
-  }
-  .url-input-wrap {
-    position: relative;
-    flex: 1;
-    display: flex;
-    align-items: center;
-    min-width: 0;
-  }
+  .url-box { display: flex; gap: 10px; margin-top: 14px; }
+  .url-input-wrap { position: relative; flex: 1; display: flex; align-items: center; min-width: 0; }
   .url-input {
-    width: 100%;
-    padding: 11px 36px 11px 14px;
-    border: 1.5px solid #cbd5e1;
-    border-radius: 10px;
-    font-size: 0.92rem;
-    font-family: 'Inter', sans-serif;
-    outline: none;
-    transition: border-color 0.2s;
-    box-sizing: border-box;
+    width: 100%; padding: 11px 36px 11px 14px;
+    border: 1.5px solid #cbd5e1; border-radius: 10px;
+    font-size: 0.92rem; font-family: 'Inter', sans-serif; outline: none;
+    transition: border-color 0.2s; box-sizing: border-box;
   }
   .url-input:focus { border-color: #007aff; }
   .clear-url-btn {
-    position: absolute;
-    right: 8px;
-    width: 22px;
-    height: 22px;
-    border: none;
-    border-radius: 99px;
-    background: #e2e8f0;
-    color: #475569;
-    font-size: 0.85rem;
-    line-height: 1;
-    cursor: pointer;
-    display: none;
-    align-items: center;
-    justify-content: center;
-    padding: 0;
+    position: absolute; right: 8px; width: 22px; height: 22px;
+    border: none; border-radius: 99px; background: #e2e8f0; color: #475569;
+    font-size: 0.85rem; line-height: 1; cursor: pointer;
+    display: none; align-items: center; justify-content: center; padding: 0;
     transition: background 0.15s, color 0.15s;
   }
   .clear-url-btn:hover { background: #cbd5e1; color: #111827; }
   .clear-url-btn.show { display: inline-flex; }
   .url-btn {
-    background: #007aff;
-    color: white;
-    border: none;
-    border-radius: 10px;
-    padding: 0 18px;
-    font-size: 0.92rem;
-    font-weight: 600;
-    font-family: 'Inter', sans-serif;
-    cursor: pointer;
-    white-space: nowrap;
+    background: #007aff; color: white; border: none; border-radius: 10px;
+    padding: 0 18px; font-size: 0.92rem; font-weight: 600;
+    font-family: 'Inter', sans-serif; cursor: pointer; white-space: nowrap;
     transition: background 0.15s;
   }
   .url-btn:hover { background: #0062cc; }
   .url-btn:disabled { background: #94a3b8; cursor: not-allowed; }
-  .url-hint {
-    font-size: 0.78rem;
-    color: #64748b;
-    margin-top: 6px;
-  }
+  .url-hint { font-size: 0.78rem; color: #64748b; margin-top: 6px; }
 
   .progress-container { width: 100%; background: #e5e7eb; border-radius: 8px; height: 8px; margin-top: 12px; overflow: hidden; display: none; }
   .progress-bar { width: 0%; height: 8px; background: linear-gradient(90deg, #60a5fa, #2563eb); transition: width 0.4s ease; }
 
   .result {
-    margin-top: 22px;
-    background: #f9fafb;
-    border-radius: 10px;
-    border: 1px solid #e2e8f0;
-    overflow: hidden;
-    display: none;
+    margin-top: 22px; background: #f9fafb; border-radius: 10px;
+    border: 1px solid #e2e8f0; overflow: hidden; display: none;
     animation: fadeIn 0.3s ease;
   }
   @keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
@@ -147,23 +105,12 @@
   .copy-btn { background: none; border: none; cursor: pointer; color: #9ca3af; padding: 2px 5px; border-radius: 4px; font-size: 0.75rem; transition: color 0.15s, background 0.15s; flex-shrink: 0; }
   .copy-btn:hover { color: #007aff; background: #eff6ff; }
 
-  /* Nút App Store */
   .btn-appstore {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    background: #007aff;
-    color: white;
-    border: none;
-    border-radius: 6px;
-    padding: 4px 10px;
-    font-size: 0.78rem;
-    font-weight: 600;
-    font-family: 'Inter', sans-serif;
-    cursor: pointer;
-    text-decoration: none;
-    transition: background 0.15s, transform 0.1s;
-    flex-shrink: 0;
+    display: inline-flex; align-items: center; gap: 5px;
+    background: #007aff; color: white; border: none; border-radius: 6px;
+    padding: 4px 10px; font-size: 0.78rem; font-weight: 600;
+    font-family: 'Inter', sans-serif; cursor: pointer; text-decoration: none;
+    transition: background 0.15s, transform 0.1s; flex-shrink: 0;
   }
   .btn-appstore:hover { background: #0062cc; transform: translateY(-1px); }
   .btn-appstore:active { transform: translateY(0); }
@@ -171,24 +118,14 @@
 
   /* Nút tải iTunesMetadata.plist */
   .btn-download {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    background: #10b981;
-    color: white;
-    border: none;
-    border-radius: 6px;
-    padding: 6px 13px;
-    font-size: 0.82rem;
-    font-weight: 600;
-    font-family: 'Inter', sans-serif;
-    cursor: pointer;
-    transition: background 0.15s, transform 0.1s;
-    flex-shrink: 0;
+    display: inline-flex; align-items: center; gap: 6px;
+    background: #10b981; color: white; border: none; border-radius: 6px;
+    padding: 6px 13px; font-size: 0.82rem; font-weight: 600;
+    font-family: 'Inter', sans-serif; cursor: pointer;
+    transition: background 0.15s, transform 0.1s; flex-shrink: 0;
   }
   .btn-download:hover { background: #059669; transform: translateY(-1px); }
   .btn-download:active { transform: translateY(0); }
-  .btn-download svg { width: 13px; height: 13px; }
 
   .badge-notfound { font-size: 0.75rem; font-weight: 500; color: #92400e; background: #fef3c7; border-radius: 6px; padding: 2px 8px; }
 
@@ -219,9 +156,9 @@
   <div class="url-box">
     <div class="url-input-wrap">
       <input type="url" class="url-input" id="ipaUrl" placeholder="Dán link trực tiếp tới file .ipa (chỉ đọc mục lục & plist, không tải nguyên file)...">
-      <button type="button" class="clear-url-btn" id="btnClearUrl" title="Xóa link" onclick="clearUrlInput()">×</button>
+      <button type="button" class="clear-url-btn" id="btnClearUrl" title="Xóa link">×</button>
     </div>
-    <button class="url-btn" id="btnFetchUrl" onclick="processIPAUrl()">Đọc link</button>
+    <button class="url-btn" id="btnFetchUrl">Đọc link</button>
   </div>
   <div class="url-hint">Chỉ hỗ trợ link file .IPA  Direct link (download trực tiếp)</div>
 
@@ -245,7 +182,7 @@
         <div class="result-label">Bundle ID</div>
         <div class="result-value">
           <span id="val-bundle">—</span>
-          <button class="copy-btn" onclick="copyVal('val-bundle')">📋</button>
+          <button class="copy-btn" data-copy="val-bundle">📋</button>
         </div>
       </div>
     </div>
@@ -255,7 +192,7 @@
         <div class="result-label">Tên ứng dụng</div>
         <div class="result-value">
           <span id="val-appname">—</span>
-          <button class="copy-btn" onclick="copyVal('val-appname')">📋</button>
+          <button class="copy-btn" data-copy="val-appname">📋</button>
         </div>
       </div>
     </div>
@@ -265,7 +202,7 @@
         <div class="result-label">Phiên bản</div>
         <div class="result-value">
           <span id="val-version">—</span>
-          <button class="copy-btn" onclick="copyVal('val-version')">📋</button>
+          <button class="copy-btn" data-copy="val-version">📋</button>
         </div>
       </div>
     </div>
@@ -275,7 +212,7 @@
         <div class="result-label">iOS tối thiểu</div>
         <div class="result-value">
           <span id="val-ios">—</span>
-          <button class="copy-btn" onclick="copyVal('val-ios')">📋</button>
+          <button class="copy-btn" data-copy="val-ios">📋</button>
         </div>
         <div style="font-size:0.75rem;color:#94a3b8;margin-top:3px;">Yêu cầu iOS <span id="val-ios-note">—</span> trở lên để cài đặt</div>
       </div>
@@ -286,7 +223,7 @@
         <div class="result-label">Nhà phát triển</div>
         <div class="result-value">
           <span id="val-developer">—</span>
-          <button class="copy-btn" onclick="copyVal('val-developer')">📋</button>
+          <button class="copy-btn" data-copy="val-developer">📋</button>
         </div>
       </div>
     </div>
@@ -296,7 +233,7 @@
         <div class="result-label">Apple ID (Tài khoản tải)</div>
         <div class="result-value">
           <span id="val-appleid">—</span>
-          <button class="copy-btn" id="btn-copy-appleid" onclick="copyVal('val-appleid')" style="display:none">📋</button>
+          <button class="copy-btn" id="btn-copy-appleid" data-copy="val-appleid" style="display:none">📋</button>
         </div>
       </div>
     </div>
@@ -306,7 +243,7 @@
         <div class="result-label">Item ID (App Store)</div>
         <div class="result-value">
           <span id="val-itemid">—</span>
-          <button class="copy-btn" id="btn-copy-itemid" onclick="copyVal('val-itemid')" style="display:none">📋</button>
+          <button class="copy-btn" id="btn-copy-itemid" data-copy="val-itemid" style="display:none">📋</button>
           <a class="btn-appstore" id="btn-appstore" href="#" target="_blank" style="display:none">
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
@@ -321,12 +258,7 @@
       <div style="flex:1;min-width:0">
         <div class="result-label">iTunesMetadata.plist (thư mục gốc)</div>
         <div class="result-value">
-          <button class="btn-download" id="btn-download-meta" onclick="downloadMetaFile()" style="display:none">
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
-            </svg>
-            Tải xuống
-          </button>
+          <button class="btn-download" id="btn-download-meta" style="display:none">⬇️ Tải xuống</button>
           <span class="badge-notfound" id="meta-notfound" style="display:none">Không có trong IPA này</span>
         </div>
       </div>
@@ -346,38 +278,108 @@
 <script src="https://cdn.jsdelivr.net/npm/bplist-parser@0.3.2/dist/bplist-parser.min.js"></script>
 
 <script>
+"use strict";
+console.log("[IPA Reader] Script loaded");
+
 const WORKER_PROXY = "https://ios.nhut990.workers.dev/?url=";
 
-// Bytes gốc của iTunesMetadata.plist (nếu có) để phục vụ tải xuống
+/* Biến toàn cục giữ bytes gốc của iTunesMetadata.plist để tải xuống */
 let currentMetaBytes = null;
+let toastTimer = null;
 
+/* ── DOM refs ── */
 const dropZone     = document.getElementById('drop-zone');
 const fileInput    = document.getElementById('ipaFile');
 const urlInput     = document.getElementById('ipaUrl');
 const btnUrl       = document.getElementById('btnFetchUrl');
 const btnClearUrl  = document.getElementById('btnClearUrl');
+const btnDownload  = document.getElementById('btn-download-meta');
+const metaNotFound = document.getElementById('meta-notfound');
 
+/* ── TOAST ── */
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  if (!t) return;
+  t.textContent = msg;
+  t.classList.add('show');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { t.classList.remove('show'); }, 1800);
+}
+
+/* ── COPY (event delegation, không dùng onclick inline) ── */
+document.addEventListener('click', function (e) {
+  const btn = e.target.closest('.copy-btn');
+  if (!btn) return;
+  const id = btn.getAttribute('data-copy');
+  if (!id) return;
+  const el = document.getElementById(id);
+  if (!el) return;
+  const text = el.textContent || '';
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function () {
+      showToast('✓ Đã sao chép');
+    }).catch(function () {
+      showToast('⚠ Không thể sao chép');
+    });
+  } else {
+    showToast('⚠ Trình duyệt không hỗ trợ');
+  }
+});
+
+/* ── DOWNLOAD iTunesMetadata.plist ── */
+function downloadMetaFile() {
+  if (!currentMetaBytes || !currentMetaBytes.length) {
+    showToast('⚠ Không có iTunesMetadata.plist để tải');
+    return;
+  }
+  try {
+    const blob = new Blob([currentMetaBytes], { type: 'application/octet-stream' });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href     = url;
+    a.download = 'iTunesMetadata.plist';
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+    showToast('✓ Đã bắt đầu tải xuống');
+  } catch (err) {
+    console.error('[IPA Reader] download error:', err);
+    showToast('❌ Lỗi tải xuống: ' + (err.message || err));
+  }
+}
+btnDownload.addEventListener('click', downloadMetaFile);
+
+/* ── EVENT LISTENERS ── */
 function toggleClearUrlBtn() {
   btnClearUrl.classList.toggle('show', urlInput.value.length > 0);
 }
-
 function clearUrlInput() {
   urlInput.value = '';
   toggleClearUrlBtn();
   urlInput.focus();
 }
+btnClearUrl.addEventListener('click', clearUrlInput);
+urlInput.addEventListener('input', toggleClearUrlBtn);
+urlInput.addEventListener('keydown', function (e) {
+  if (e.key === 'Enter') processIPAUrl();
+});
+btnUrl.addEventListener('click', processIPAUrl);
 
-dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragging'); });
-dropZone.addEventListener('dragleave', e => { if (!dropZone.contains(e.relatedTarget)) dropZone.classList.remove('dragging'); });
-dropZone.addEventListener('drop', e => {
-  e.preventDefault(); dropZone.classList.remove('dragging');
+dropZone.addEventListener('dragover', function (e) { e.preventDefault(); dropZone.classList.add('dragging'); });
+dropZone.addEventListener('dragleave', function (e) { if (!dropZone.contains(e.relatedTarget)) dropZone.classList.remove('dragging'); });
+dropZone.addEventListener('drop', function (e) {
+  e.preventDefault();
+  dropZone.classList.remove('dragging');
   const f = e.dataTransfer.files[0];
   if (f) processIPA(f);
 });
-fileInput.addEventListener('change', () => { if (fileInput.files[0]) processIPA(fileInput.files[0]); });
-urlInput.addEventListener('input', toggleClearUrlBtn);
-urlInput.addEventListener('keydown', e => { if (e.key === 'Enter') processIPAUrl(); });
+fileInput.addEventListener('change', function () {
+  if (fileInput.files[0]) processIPA(fileInput.files[0]);
+});
 
+/* ── EXTRACT APPLE ID ── */
 function extractAppleId(meta) {
   if (!meta || typeof meta !== 'object') return null;
   if (meta['apple-id']) return String(meta['apple-id']).trim();
@@ -392,83 +394,72 @@ function extractAppleId(meta) {
   return null;
 }
 
+/* ── RENDER RESULT ── */
 function renderResult(fileName, info, meta) {
-  let itemId = null;
-  if (meta && meta['itemId'] !== undefined && meta['itemId'] !== null) {
-    itemId = String(meta['itemId']);
-  }
-
-  const appleId = extractAppleId(meta);
-
-  set('val-filename', fileName);
-  set('val-bundle',   info['CFBundleIdentifier'] || '(không có)');
-  set('val-appname',  info['CFBundleDisplayName'] || info['CFBundleName'] || '(không có)');
-  set('val-version',  info['CFBundleShortVersionString'] || info['CFBundleVersion'] || '(không có)');
-  const iosVer = info['MinimumOSVersion'] || info['LSMinimumSystemVersion'] || '';
-  set('val-ios',      iosVer || '(không có)');
-  set('val-ios-note', iosVer || '?');
-
-  // Nhà phát triển
-  set('val-developer', meta ? (meta['artistName'] || '(không có)') : '(không có)');
-
-  // Apple ID (từ iTunesMetadata.plist)
-  const appleIdEl      = document.getElementById('val-appleid');
-  const btnCopyAppleId = document.getElementById('btn-copy-appleid');
-  if (appleId) {
-    appleIdEl.textContent        = appleId;
-    btnCopyAppleId.style.display = '';
-  } else {
-    appleIdEl.innerHTML          = '<span class="badge-notfound">Không có (IPA không qua App Store)</span>';
-    btnCopyAppleId.style.display = 'none';
-  }
-
-  // Item ID + nút App Store
-  const itemIdEl = document.getElementById('val-itemid');
-  const btnCopy  = document.getElementById('btn-copy-itemid');
-  const btnStore = document.getElementById('btn-appstore');
-
-  if (itemId) {
-    itemIdEl.textContent   = itemId;
-    btnCopy.style.display  = '';
-    btnStore.href          = `https://apps.apple.com/app/id${itemId}`;
-    btnStore.style.display = '';
-  } else {
-    itemIdEl.innerHTML     = '<span class="badge-notfound">Không có (IPA không qua App Store)</span>';
-    btnCopy.style.display  = 'none';
-    btnStore.style.display = 'none';
-  }
-
-  // Nút tải iTunesMetadata.plist
-  const btnDownload  = document.getElementById('btn-download-meta');
-  const noMetaBadge  = document.getElementById('meta-notfound');
-  if (currentMetaBytes && currentMetaBytes.length > 0) {
-    btnDownload.style.display = '';
-    noMetaBadge.style.display = 'none';
-  } else {
-    btnDownload.style.display = 'none';
-    noMetaBadge.style.display = '';
-  }
-}
-
-/* ── TẢI XUỐNG iTunesMetadata.plist ── */
-function downloadMetaFile() {
-  if (!currentMetaBytes || currentMetaBytes.length === 0) {
-    showToast('⚠ Không có iTunesMetadata.plist để tải');
-    return;
-  }
   try {
-    const blob = new Blob([currentMetaBytes], { type: 'application/octet-stream' });
-    const url  = URL.createObjectURL(blob);
-    const a    = document.createElement('a');
-    a.href     = url;
-    a.download = 'iTunesMetadata.plist';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(() => URL.revokeObjectURL(url), 1500);
-    showToast('✓ Đã bắt đầu tải xuống');
-  } catch (err) {
-    showToast('❌ Lỗi tải xuống: ' + (err.message || err));
+    let itemId = null;
+    if (meta && meta['itemId'] !== undefined && meta['itemId'] !== null) {
+      itemId = String(meta['itemId']);
+    }
+    const appleId = extractAppleId(meta);
+
+    setText('val-filename', fileName);
+    setText('val-bundle',   info['CFBundleIdentifier'] || '(không có)');
+    setText('val-appname',  info['CFBundleDisplayName'] || info['CFBundleName'] || '(không có)');
+    setText('val-version',  info['CFBundleShortVersionString'] || info['CFBundleVersion'] || '(không có)');
+    const iosVer = info['MinimumOSVersion'] || info['LSMinimumSystemVersion'] || '';
+    setText('val-ios',      iosVer || '(không có)');
+    setText('val-ios-note', iosVer || '?');
+    setText('val-developer', meta ? (meta['artistName'] || '(không có)') : '(không có)');
+
+    // Apple ID
+    const appleIdEl      = document.getElementById('val-appleid');
+    const btnCopyAppleId = document.getElementById('btn-copy-appleid');
+    if (appleIdEl) {
+      if (appleId) {
+        appleIdEl.textContent = appleId;
+        if (btnCopyAppleId) btnCopyAppleId.style.display = '';
+      } else {
+        appleIdEl.innerHTML = '<span class="badge-notfound">Không có (IPA không qua App Store)</span>';
+        if (btnCopyAppleId) btnCopyAppleId.style.display = 'none';
+      }
+    }
+
+    // Item ID + App Store button
+    const itemIdEl = document.getElementById('val-itemid');
+    const btnCopy  = document.getElementById('btn-copy-itemid');
+    const btnStore = document.getElementById('btn-appstore');
+    if (itemIdEl) {
+      if (itemId) {
+        itemIdEl.textContent = itemId;
+        if (btnCopy) btnCopy.style.display = '';
+        if (btnStore) {
+          btnStore.href = 'https://apps.apple.com/app/id' + itemId;
+          btnStore.style.display = '';
+        }
+      } else {
+        itemIdEl.innerHTML = '<span class="badge-notfound">Không có (IPA không qua App Store)</span>';
+        if (btnCopy) btnCopy.style.display = 'none';
+        if (btnStore) btnStore.style.display = 'none';
+      }
+    }
+  } catch (e) {
+    console.error('[IPA Reader] renderResult lỗi:', e);
+  }
+
+  // Download button — luôn chạy, độc lập với phần trên
+  try {
+    if (btnDownload && metaNotFound) {
+      if (currentMetaBytes && currentMetaBytes.length > 0) {
+        btnDownload.style.display = 'inline-flex';
+        metaNotFound.style.display = 'none';
+      } else {
+        btnDownload.style.display = 'none';
+        metaNotFound.style.display = '';
+      }
+    }
+  } catch (e) {
+    console.error('[IPA Reader] meta button lỗi:', e);
   }
 }
 
@@ -478,49 +469,57 @@ async function processIPA(file) {
   showResult(false);
   showProgress(true);
   currentMetaBytes = null;
+  console.log('[IPA Reader] processIPA:', file.name, file.size, 'bytes');
 
   let progress = 0;
-  const fake = setInterval(() => {
+  const fake = setInterval(function () {
     if (progress < 88) { progress += 8; setProgress(progress); }
   }, 130);
 
   try {
+    if (typeof JSZip === 'undefined') {
+      throw new Error('Thư viện JSZip chưa tải xong. Vui lòng kiểm tra kết nối mạng.');
+    }
+
     const buf   = await file.arrayBuffer();
     const zip   = await JSZip.loadAsync(buf);
     const files = Object.keys(zip.files);
 
-    // ── Info.plist ──
-    const infoPath = files.find(p => /^Payload\/[^/]+\.app\/Info\.plist$/i.test(p));
+    const infoPath = files.find(function (p) { return /^Payload\/[^/]+\.app\/Info\.plist$/i.test(p); });
     if (!infoPath) throw new Error('Không tìm thấy Info.plist trong gói IPA.');
     const infoBytes = await zip.file(infoPath).async('uint8array');
     const info = await parsePlist(infoBytes);
 
-    // ── iTunesMetadata.plist → itemId, appleId + bytes để tải xuống ──
     let meta = null;
-    const metaPath = files.find(p => /^iTunesMetadata\.plist$/i.test(p));
+    const metaPath = files.find(function (p) { return /^iTunesMetadata\.plist$/i.test(p); });
     if (metaPath) {
       try {
         const metaBytes = await zip.file(metaPath).async('uint8array');
-        currentMetaBytes = new Uint8Array(metaBytes); // copy an toàn
-        try { meta = await parsePlist(metaBytes); } catch (_) {}
-      } catch (_) {
+        currentMetaBytes = metaBytes; // giữ nguyên tham chiếu, không cần copy
+        try { meta = await parsePlist(metaBytes); }
+        catch (e) { console.warn('[IPA Reader] parse meta lỗi (vẫn có thể tải):', e); }
+      } catch (e) {
+        console.warn('[IPA Reader] đọc meta lỗi:', e);
         currentMetaBytes = null;
       }
     }
 
     renderResult(file.name, info, meta);
-
-    clearInterval(fake); setProgress(100);
-    setTimeout(() => { showProgress(false); showResult(true); }, 350);
+    clearInterval(fake);
+    setProgress(100);
+    setTimeout(function () { showProgress(false); showResult(true); }, 350);
+    console.log('[IPA Reader] done (local)');
 
   } catch (err) {
-    clearInterval(fake); setProgress(0);
-    setTimeout(() => showProgress(false), 300);
-    showError('❌ Lỗi khi đọc IPA: ' + (err.message || err));
+    clearInterval(fake);
+    setProgress(0);
+    setTimeout(function () { showProgress(false); }, 300);
+    showError('❌ Lỗi khi đọc IPA: ' + (err && err.message ? err.message : err));
+    console.error('[IPA Reader] processIPA error:', err);
   }
 }
 
-/* ── ĐỌC QUA LINK (CHỈ ĐỌC PHẦN MỤC LỤC & PLIST, KHÔNG TẢI NGUYÊN FILE) ── */
+/* ── ĐỌC QUA LINK ── */
 async function processIPAUrl() {
   const rawUrl = urlInput.value.trim();
   if (!rawUrl) {
@@ -534,73 +533,50 @@ async function processIPAUrl() {
   setProgress(15);
   btnUrl.disabled = true;
   currentMetaBytes = null;
+  console.log('[IPA Reader] processIPAUrl:', rawUrl);
 
   try {
     const proxiedUrl = WORKER_PROXY + encodeURIComponent(rawUrl);
 
-    // 1. Lấy tổng dung lượng file bằng Range: bytes=0-0 (chỉ xin đúng 1 byte đầu tiên)
-    const probeResp = await fetch(proxiedUrl, {
-      headers: { "Range": "bytes=0-0" }
-    });
-
+    const probeResp = await fetch(proxiedUrl, { headers: { "Range": "bytes=0-0" } });
     if (probeResp.status !== 206) {
       if (probeResp.body) await probeResp.body.cancel();
-      throw new Error(`Server trả về mã ${probeResp.status} (không hỗ trợ đọc từng phần HTTP Range).`);
+      throw new Error('Server trả về mã ' + probeResp.status + ' (không hỗ trợ HTTP Range).');
     }
-
     const totalSize = parseTotalSizeFromContentRange(probeResp.headers.get("Content-Range"));
     if (probeResp.body) await probeResp.body.cancel();
-
-    if (!totalSize || totalSize <= 22) {
-      throw new Error("Không xác định được dung lượng file từ Content-Range.");
-    }
-
+    if (!totalSize || totalSize <= 22) throw new Error('Không xác định dung lượng file.');
     setProgress(28);
 
-    // 2. Tính dải byte cuối file rõ ràng (tối đa ~64KB cuối) để tìm EOCD
     const tailLen   = Math.min(totalSize, 65560);
     const tailStart = totalSize - tailLen;
     const tailEnd   = totalSize - 1;
-
-    const tailResp = await fetch(proxiedUrl, {
-      headers: { "Range": `bytes=${tailStart}-${tailEnd}` }
-    });
-
+    const tailResp = await fetch(proxiedUrl, { headers: { "Range": "bytes=" + tailStart + "-" + tailEnd } });
     if (tailResp.status !== 206) {
       if (tailResp.body) await tailResp.body.cancel();
-      throw new Error("Không đọc được phần cuối file theo dải byte.");
+      throw new Error('Không đọc được phần cuối file.');
     }
-
     const tailBuf = new Uint8Array(await tailResp.arrayBuffer());
     setProgress(48);
 
     const eocd = findEOCD(tailBuf);
-    if (!eocd) {
-      throw new Error("Không tìm thấy mục lục ZIP ở cuối file.");
-    }
+    if (!eocd) throw new Error('Không tìm thấy mục lục ZIP ở cuối file.');
 
-    // 3. Đọc đúng đoạn Central Directory
     const cdStart = eocd.cdOffset;
     const cdEnd   = Math.min(totalSize - 1, cdStart + eocd.cdSize - 1);
-    const cdResp  = await fetch(proxiedUrl, {
-      headers: { "Range": `bytes=${cdStart}-${cdEnd}` }
-    });
+    const cdResp  = await fetch(proxiedUrl, { headers: { "Range": "bytes=" + cdStart + "-" + cdEnd } });
     if (cdResp.status !== 206) {
       if (cdResp.body) await cdResp.body.cancel();
-      throw new Error("Không đọc được danh sách mục lục của file IPA.");
+      throw new Error('Không đọc được mục lục file IPA.');
     }
-
     const cdBuf = new Uint8Array(await cdResp.arrayBuffer());
     setProgress(70);
 
     const entries = parseCentralDirectory(cdBuf);
-    const infoEntry = entries.find(e => /^Payload\/[^/]+\.app\/Info\.plist$/i.test(e.name));
-    if (!infoEntry) {
-      throw new Error("Không tìm thấy Info.plist trong gói IPA.");
-    }
-    const metaEntry = entries.find(e => /^iTunesMetadata\.plist$/i.test(e.name));
+    const infoEntry = entries.find(function (e) { return /^Payload\/[^/]+\.app\/Info\.plist$/i.test(e.name); });
+    if (!infoEntry) throw new Error('Không tìm thấy Info.plist trong IPA.');
+    const metaEntry = entries.find(function (e) { return /^iTunesMetadata\.plist$/i.test(e.name); });
 
-    // 4. Chỉ tải và giải nén đúng file Info.plist (và iTunesMetadata.plist nếu có)
     const infoBytes = await extractEntryByRange(proxiedUrl, infoEntry);
     const info = await parsePlist(infoBytes);
     setProgress(90);
@@ -609,9 +585,11 @@ async function processIPAUrl() {
     if (metaEntry) {
       try {
         const metaBytes = await extractEntryByRange(proxiedUrl, metaEntry);
-        currentMetaBytes = new Uint8Array(metaBytes); // copy an toàn
-        try { meta = await parsePlist(metaBytes); } catch (_) {}
-      } catch (_) {
+        currentMetaBytes = metaBytes;
+        try { meta = await parsePlist(metaBytes); }
+        catch (e) { console.warn('[IPA Reader] parse meta lỗi (vẫn tải được):', e); }
+      } catch (e) {
+        console.warn('[IPA Reader] đọc meta từ URL lỗi:', e);
         currentMetaBytes = null;
       }
     }
@@ -624,21 +602,24 @@ async function processIPAUrl() {
 
     renderResult(fileName, info, meta);
     setProgress(100);
-    setTimeout(() => { showProgress(false); showResult(true); }, 300);
+    setTimeout(function () { showProgress(false); showResult(true); }, 300);
+    console.log('[IPA Reader] done (url)');
 
   } catch (err) {
     setProgress(0);
-    setTimeout(() => showProgress(false), 300);
-    showError("❌ Lỗi khi đọc từ link: " + (err.message || err));
+    setTimeout(function () { showProgress(false); }, 300);
+    showError('❌ Lỗi khi đọc từ link: ' + (err && err.message ? err.message : err));
+    console.error('[IPA Reader] processIPAUrl error:', err);
   } finally {
     btnUrl.disabled = false;
   }
 }
 
-function parseTotalSizeFromContentRange(rangeHeader) {
-  if (!rangeHeader) return null;
-  const match = rangeHeader.match(/\/(\d+)$/);
-  return match ? Number(match[1]) : null;
+/* ── HELPERS ── */
+function parseTotalSizeFromContentRange(h) {
+  if (!h) return null;
+  const m = h.match(/\/(\d+)$/);
+  return m ? Number(m[1]) : null;
 }
 
 function findEOCD(tailBuf) {
@@ -650,9 +631,7 @@ function findEOCD(tailBuf) {
       if (i + 22 + commentLen <= tailBuf.length) {
         const cdSize   = dv.getUint32(i + 12, true);
         const cdOffset = dv.getUint32(i + 16, true);
-        if (cdSize !== 0xffffffff && cdOffset !== 0xffffffff) {
-          return { cdSize, cdOffset };
-        }
+        if (cdSize !== 0xffffffff && cdOffset !== 0xffffffff) return { cdSize, cdOffset };
       }
     }
   }
@@ -663,20 +642,16 @@ function parseCentralDirectory(cdBuf) {
   const dv = new DataView(cdBuf.buffer, cdBuf.byteOffset, cdBuf.byteLength);
   const entries = [];
   let pos = 0;
-
   while (pos + 46 <= cdBuf.length) {
     if (dv.getUint32(pos, true) !== 0x02014b50) break;
-
     const compressionMethod = dv.getUint16(pos + 10, true);
     const compressedSize    = dv.getUint32(pos + 20, true);
     const fileNameLen       = dv.getUint16(pos + 28, true);
     const extraFieldLen     = dv.getUint16(pos + 30, true);
     const commentLen        = dv.getUint16(pos + 32, true);
     const localHeaderOffset = dv.getUint32(pos + 42, true);
-
     const name = new TextDecoder().decode(cdBuf.subarray(pos + 46, pos + 46 + fileNameLen));
     entries.push({ name, compressionMethod, compressedSize, localHeaderOffset });
-
     pos += 46 + fileNameLen + extraFieldLen + commentLen;
   }
   return entries;
@@ -684,33 +659,25 @@ function parseCentralDirectory(cdBuf) {
 
 async function extractEntryByRange(proxiedUrl, entry) {
   const headerStart = entry.localHeaderOffset;
-  const approxEnd   = headerStart + 30 + entry.name.length + 128 + entry.compressedSize - 1;
-
-  const resp = await fetch(proxiedUrl, {
-    headers: { "Range": `bytes=${headerStart}-${approxEnd}` }
-  });
+  const approxEnd   = headerStart + 30 + entry.name.length + 512 + entry.compressedSize - 1;
+  const resp = await fetch(proxiedUrl, { headers: { "Range": "bytes=" + headerStart + "-" + approxEnd } });
   if (resp.status !== 206) {
     if (resp.body) await resp.body.cancel();
-    throw new Error(`Không lấy được dữ liệu của ${entry.name}`);
+    throw new Error('Không lấy được dữ liệu của ' + entry.name);
   }
-
   const buf = new Uint8Array(await resp.arrayBuffer());
   const dv  = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
-
-  if (dv.getUint32(0, true) !== 0x04034b50) {
-    throw new Error(`Sai cấu trúc file trong ZIP cho ${entry.name}`);
+  if (buf.length < 30 || dv.getUint32(0, true) !== 0x04034b50) {
+    throw new Error('Sai cấu trúc file trong ZIP cho ' + entry.name);
   }
-
   const fnLen    = dv.getUint16(26, true);
   const extraLen = dv.getUint16(28, true);
   const dataStart = 30 + fnLen + extraLen;
   const compressedData = buf.subarray(dataStart, dataStart + entry.compressedSize);
 
-  if (entry.compressionMethod === 0) {
-    return compressedData;
-  }
+  if (entry.compressionMethod === 0) return compressedData;
   if (entry.compressionMethod === 8) {
-    if (typeof DecompressionStream !== "undefined") {
+    if (typeof DecompressionStream !== 'undefined') {
       const ds = new DecompressionStream("deflate-raw");
       const writer = ds.writable.getWriter();
       writer.write(compressedData);
@@ -718,92 +685,144 @@ async function extractEntryByRange(proxiedUrl, entry) {
       const outBuf = await new Response(ds.readable).arrayBuffer();
       return new Uint8Array(outBuf);
     }
-    throw new Error("Trình duyệt không hỗ trợ giải nén Deflate.");
+    throw new Error('Trình duyệt không hỗ trợ giải nén Deflate.');
   }
-
-  throw new Error(`Không hỗ trợ kiểu nén ZIP mã ${entry.compressionMethod}`);
+  throw new Error('Không hỗ trợ kiểu nén ZIP mã ' + entry.compressionMethod);
 }
 
 /* ── PLIST DISPATCHER ── */
 async function parsePlist(bytes) {
-  const isBinary = bytes[0]===0x62 && bytes[1]===0x70 && bytes[2]===0x6c && bytes[3]===0x69;
+  if (!bytes || bytes.length < 8) throw new Error('Dữ liệu plist rỗng hoặc quá ngắn.');
+  const isBinary = bytes[0] === 0x62 && bytes[1] === 0x70 && bytes[2] === 0x6c && bytes[3] === 0x69;
   if (isBinary) {
-    try { const r = parseBinaryPlist(bytes); if (r && typeof r==='object') return r; } catch(_){}
+    try { const r = parseBinaryPlist(bytes); if (r && typeof r === 'object') return r; } catch (_) {}
     try {
-      if (window.bplistParser) {
-        const ab = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset+bytes.byteLength);
+      if (window.bplistParser && typeof window.bplistParser.parseBuffer === 'function') {
+        const ab = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
         const p = window.bplistParser.parseBuffer(ab);
         if (p && p[0]) return p[0];
       }
-    } catch(_){}
-    try { const r = plist.parse(new TextDecoder('utf-8',{fatal:false}).decode(bytes)); if(r) return r; } catch(_){}
+    } catch (_) {}
+    try {
+      if (typeof plist !== 'undefined') {
+        const r = plist.parse(new TextDecoder('utf-8', { fatal: false }).decode(bytes));
+        if (r) return r;
+      }
+    } catch (_) {}
     throw new Error('Không thể parse binary plist.');
   } else {
-    try { const r = parseXMLPlist(new TextDecoder().decode(bytes)); if(r && Object.keys(r).length>0) return r; } catch(_){}
-    try { return plist.parse(new TextDecoder().decode(bytes)); }
-    catch(e) { throw new Error('Không thể parse XML plist: '+e.message); }
+    try { const r = parseXMLPlist(new TextDecoder().decode(bytes)); if (r && Object.keys(r).length > 0) return r; } catch (_) {}
+    try {
+      if (typeof plist !== 'undefined') return plist.parse(new TextDecoder().decode(bytes));
+    } catch (e) { throw new Error('Không thể parse XML plist: ' + e.message); }
+    throw new Error('Không thể parse XML plist.');
   }
 }
 
 /* ── BINARY PLIST PARSER ── */
 function parseBinaryPlist(bytes) {
-  const dv=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
-  const len=bytes.length, to=len-32;
-  const ois=bytes[to+6], ors=bytes[to+7];
-  const nObj=ri64(dv,to+8), topObj=ri64(dv,to+16), otOff=ri64(dv,to+24);
-  const offs=[];
-  for(let i=0;i<nObj;i++) offs.push(riN(dv,otOff+i*ois,ois));
-  function rObj(idx){
-    const off=offs[idx],mk=bytes[off],hi=(mk&0xF0)>>4,lo=mk&0x0F;
-    if(mk===0x00)return null; if(mk===0x08)return false; if(mk===0x09)return true;
-    if(hi===0x1)return riN(dv,off+1,1<<lo);
-    if(hi===0x2)return lo===3?dv.getFloat64(off+1,false):dv.getFloat32(off+1,false);
-    if(mk===0x33)return new Date((dv.getFloat64(off+1,false)+978307200)*1000).toISOString();
-    if(hi===0x4){const[s]=ds(lo,off);return'[Data '+s+']';}
-    if(hi===0x5){const[s,e]=ds(lo,off);let r='';for(let i=0;i<s;i++)r+=String.fromCharCode(bytes[off+1+e+i]);return r;}
-    if(hi===0x6){const[s,e]=ds(lo,off);let r='';for(let i=0;i<s;i++)r+=String.fromCodePoint(dv.getUint16(off+1+e+i*2,false));return r;}
-    if(hi===0xA){const[s,e]=ds(lo,off);const a=[];for(let i=0;i<s;i++)a.push(rObj(riN(dv,off+1+e+i*ors,ors)));return a;}
-    if(hi===0xD){
-      const[s,e]=ds(lo,off);const o={};
-      for(let i=0;i<s;i++){const k=rObj(riN(dv,off+1+e+i*ors,ors));const v=rObj(riN(dv,off+1+e+(s+i)*ors,ors));o[k]=v;}
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const len = bytes.length, to = len - 32;
+  if (to < 0) throw new Error('Binary plist quá ngắn.');
+  const ois = bytes[to + 6], ors = bytes[to + 7];
+  const nObj = ri64(dv, to + 8), topObj = ri64(dv, to + 16), otOff = ri64(dv, to + 24);
+  if (nObj > 1000000) throw new Error('Binary plist quá lớn.');
+  const offs = [];
+  for (let i = 0; i < nObj; i++) offs.push(riN(dv, otOff + i * ois, ois));
+
+  function ds(lo, off) {
+    if (lo !== 0x0F) return [lo, 0];
+    const is = 1 << (bytes[off + 1] & 0x0F);
+    return [riN(dv, off + 2, is), 1 + is];
+  }
+  function rObj(idx, depth) {
+    if (depth > 50) return null;
+    if (idx < 0 || idx >= offs.length) return null;
+    const off = offs[idx], mk = bytes[off], hi = (mk & 0xF0) >> 4, lo = mk & 0x0F;
+    if (mk === 0x00) return null;
+    if (mk === 0x08) return false;
+    if (mk === 0x09) return true;
+    if (hi === 0x1) return riN(dv, off + 1, 1 << lo);
+    if (hi === 0x2) return lo === 3 ? dv.getFloat64(off + 1, false) : dv.getFloat32(off + 1, false);
+    if (mk === 0x33) return new Date((dv.getFloat64(off + 1, false) + 978307200) * 1000).toISOString();
+    if (hi === 0x4) { const s = ds(lo, off)[0]; return '[Data ' + s + ']'; }
+    if (hi === 0x5) { const r = ds(lo, off); let s = ''; for (let i = 0; i < r[0]; i++) s += String.fromCharCode(bytes[off + 1 + r[1] + i]); return s; }
+    if (hi === 0x6) { const r = ds(lo, off); let s = ''; for (let i = 0; i < r[0]; i++) s += String.fromCodePoint(dv.getUint16(off + 1 + r[1] + i * 2, false)); return s; }
+    if (hi === 0xA) { const r = ds(lo, off); const a = []; for (let i = 0; i < r[0]; i++) a.push(rObj(riN(dv, off + 1 + r[1] + i * ors, ors), depth + 1)); return a; }
+    if (hi === 0xD) {
+      const r = ds(lo, off); const o = {};
+      for (let i = 0; i < r[0]; i++) {
+        const k = rObj(riN(dv, off + 1 + r[1] + i * ors, ors), depth + 1);
+        const v = rObj(riN(dv, off + 1 + r[1] + (r[0] + i) * ors, ors), depth + 1);
+        if (k !== null && k !== undefined) o[k] = v;
+      }
       return o;
     }
     return null;
   }
-  function ds(lo,off){if(lo!==0x0F)return[lo,0];const is=1<<(bytes[off+1]&0x0F);return[riN(dv,off+2,is),1+is];}
-  return rObj(topObj);
+  return rObj(topObj, 0);
 }
-function riN(dv,off,n){let v=0;for(let i=0;i<n;i++)v=v*256+dv.getUint8(off+i);return v;}
-function ri64(dv,off){return dv.getUint32(off,false)*0x100000000+dv.getUint32(off+4,false);}
+function riN(dv, off, n) { let v = 0; for (let i = 0; i < n; i++) v = v * 256 + dv.getUint8(off + i); return v; }
+function ri64(dv, off) { return dv.getUint32(off, false) * 0x100000000 + dv.getUint32(off + 4, false); }
 
 /* ── XML PLIST PARSER ── */
-function parseXMLPlist(text){const doc=new DOMParser().parseFromString(text,'application/xml');const root=doc.querySelector('plist > dict');return root?parseDict(root):{};}
-function parseDict(node){const o={},c=[...node.children];for(let i=0;i<c.length;i+=2)if(c[i].tagName==='key'&&c[i+1])o[c[i].textContent]=parseNode(c[i+1]);return o;}
-function parseNode(n){switch(n.tagName){case'string':return n.textContent;case'integer':return parseInt(n.textContent,10);case'real':return parseFloat(n.textContent);case'true':return true;case'false':return false;case'dict':return parseDict(n);case'array':return[...n.children].map(parseNode);default:return n.textContent;}}
+function parseXMLPlist(text) {
+  const doc = new DOMParser().parseFromString(text, 'application/xml');
+  const root = doc.querySelector('plist > dict');
+  return root ? parseDict(root) : {};
+}
+function parseDict(node) {
+  const o = {}, c = [].slice.call(node.children);
+  for (let i = 0; i < c.length; i += 2) {
+    if (c[i].tagName === 'key' && c[i + 1]) o[c[i].textContent] = parseNode(c[i + 1]);
+  }
+  return o;
+}
+function parseNode(n) {
+  switch (n.tagName) {
+    case 'string':  return n.textContent;
+    case 'integer': return parseInt(n.textContent, 10);
+    case 'real':    return parseFloat(n.textContent);
+    case 'true':    return true;
+    case 'false':   return false;
+    case 'dict':    return parseDict(n);
+    case 'array':   return [].slice.call(n.children).map(parseNode);
+    default:        return n.textContent;
+  }
+}
 
 /* ── UI HELPERS ── */
-function set(id,val){document.getElementById(id).textContent=val;}
-function showProgress(on){document.getElementById('progressContainer').style.display=on?'block':'none';if(!on)setProgress(0);}
-function setProgress(v){document.getElementById('progressBar').style.width=v+'%';}
-function showResult(on){document.getElementById('result').style.display=on?'block':'none';}
-function showError(msg){const eb=document.getElementById('errorBox');eb.textContent=msg;eb.style.display=msg?'block':'none';}
-
-let toastTimer = null;
-function showToast(msg){
-  const t = document.getElementById('toast');
-  t.textContent = msg;
-  t.classList.add('show');
-  if (toastTimer) clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove('show'), 1800);
+function setText(id, val) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = val;
+}
+function showProgress(on) {
+  const el = document.getElementById('progressContainer');
+  if (el) el.style.display = on ? 'block' : 'none';
+  if (!on) setProgress(0);
+}
+function setProgress(v) {
+  const el = document.getElementById('progressBar');
+  if (el) el.style.width = v + '%';
+}
+function showResult(on) {
+  const el = document.getElementById('result');
+  if (el) el.style.display = on ? 'block' : 'none';
+}
+function showError(msg) {
+  const eb = document.getElementById('errorBox');
+  if (!eb) return;
+  eb.textContent = msg;
+  eb.style.display = msg ? 'block' : 'none';
 }
 
-function copyVal(id){
-  navigator.clipboard.writeText(document.getElementById(id).textContent).then(()=>{
-    showToast('✓ Đã sao chép');
-  }).catch(()=>{
-    showToast('⚠ Không thể sao chép');
-  });
-}
+/* ── GLOBAL ERROR LOG ── */
+window.addEventListener('error', function (e) {
+  console.error('[IPA Reader] Global error:', e.error || e.message);
+});
+window.addEventListener('unhandledrejection', function (e) {
+  console.error('[IPA Reader] Unhandled rejection:', e.reason);
+});
 </script>
 </body>
 </html>
