@@ -1,876 +1,809 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Minh Nhựt - Công Cụ & Ứng Dụng Web</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        :root {
-            --primary: #2563eb;
-            --primary-light: #3b82f6;
-            --primary-dark: #1e40af;
-            --secondary: #7c3aed;
-            --accent: #ec4899;
-            --success: #10b981;
-            --text-primary: #1f2937;
-            --text-secondary: #6b7280;
-            --bg-light: #f9fafb;
-            --bg-white: #ffffff;
-            --border: #e5e7eb;
-            --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
-            --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.07);
-            --shadow-lg: 0 10px 25px rgba(37, 99, 235, 0.1);
-            --shadow-xl: 0 20px 40px rgba(37, 99, 235, 0.15);
-
-            /* Màu Tết */
-            --tet-red: #b71c1c;
-            --tet-red-dark: #7a0000;
-            --tet-gold: #ffd700;
-            --tet-gold-soft: #ffe57f;
-        }
-
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', sans-serif;
-            background: linear-gradient(135deg, #f0f4ff 0%, #f9fafb 100%);
-            color: var(--text-primary);
-            line-height: 1.6;
-            min-height: 100vh;
-        }
-
-        /* Header */
-        .header {
-            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
-            color: white;
-            padding: 60px 20px 80px;
-            text-align: center;
-            position: relative;
-            overflow: hidden;
-        }
-
-        .header::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            right: 0;
-            width: 400px;
-            height: 400px;
-            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
-            border-radius: 50%;
-            animation: float 8s ease-in-out infinite;
-        }
-
-        .header::after {
-            content: '';
-            position: absolute;
-            bottom: 0;
-            left: 0;
-            width: 300px;
-            height: 300px;
-            background: radial-gradient(circle, rgba(255,255,255,0.08) 0%, transparent 70%);
-            border-radius: 50%;
-            animation: float 10s ease-in-out infinite reverse;
-        }
-
-        .header-content {
-            position: relative;
-            z-index: 2;
-            max-width: 600px;
-            margin: 0 auto;
-        }
-
-        .header h1 {
-            font-size: 3em;
-            font-weight: 800;
-            margin-bottom: 12px;
-            letter-spacing: -0.5px;
-            animation: slideDown 0.8s ease-out;
-        }
-
-        .header p {
-            font-size: 1.1em;
-            opacity: 0.95;
-            margin-bottom: 24px;
-            animation: slideDown 0.8s ease-out 0.1s backwards;
-            font-weight: 500;
-        }
-
-        .year-badge {
-            display: inline-block;
-            background: rgba(255,255,255,0.2);
-            backdrop-filter: blur(10px);
-            -webkit-backdrop-filter: blur(10px);
-            padding: 8px 20px;
-            border-radius: 50px;
-            font-size: 0.9em;
-            border: 1px solid rgba(255,255,255,0.3);
-            animation: slideDown 0.8s ease-out 0.2s backwards;
-        }
-
-        /* ============================================
-           COUNTDOWN TẾT — Khung màu Tết đỏ + vàng gold
-           ============================================ */
-        .countdown {
-            margin-top: 32px;
-            background: linear-gradient(135deg, var(--tet-red) 0%, var(--tet-red-dark) 100%);
-            border: 2px solid var(--tet-gold);
-            border-radius: 18px;
-            padding: 26px 20px 20px;
-            position: relative;
-            overflow: hidden;
-            box-shadow:
-                0 10px 40px rgba(183, 28, 28, 0.45),
-                0 0 30px rgba(255, 215, 0, 0.2),
-                inset 0 0 60px rgba(0, 0, 0, 0.2);
-            animation: slideDown 0.8s ease-out 0.3s backwards;
-        }
-
-        /* Vân hoa vàng nhẹ phía sau */
-        .countdown::before {
-            content: '';
-            position: absolute;
-            inset: 0;
-            background:
-                radial-gradient(circle at 15% 20%, rgba(255, 215, 0, 0.1) 0%, transparent 45%),
-                radial-gradient(circle at 85% 80%, rgba(255, 215, 0, 0.08) 0%, transparent 45%);
-            pointer-events: none;
-        }
-
-        /* Lồng đèn hai bên (trang trí) */
-        .countdown .lantern-l,
-        .countdown .lantern-r {
-            position: absolute;
-            top: 8px;
-            font-size: 1.8em;
-            opacity: 0.85;
-            z-index: 1;
-            filter: drop-shadow(0 2px 6px rgba(0,0,0,0.35));
-        }
-
-        .countdown .lantern-l {
-            left: 14px;
-            animation: sway 3s ease-in-out infinite;
-        }
-
-        .countdown .lantern-r {
-            right: 14px;
-            animation: sway 3s ease-in-out infinite reverse;
-        }
-
-        @keyframes sway {
-            0%, 100% { transform: rotate(-10deg); }
-            50%      { transform: rotate(10deg); }
-        }
-
-        .countdown-title {
-            font-size: 1em;
-            font-weight: 800;
-            margin-bottom: 16px;
-            text-align: center;
-            color: var(--tet-gold);
-            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
-            letter-spacing: 0.5px;
-            position: relative;
-            z-index: 1;
-        }
-
-        .countdown-timer {
-            display: flex;
-            justify-content: center;
-            gap: 10px;
-            position: relative;
-            z-index: 1;
-        }
-
-        .countdown-item {
-            flex: 1;
-            max-width: 100px;
-            background: rgba(255, 215, 0, 0.12);
-            border: 1px solid rgba(255, 215, 0, 0.45);
-            border-radius: 10px;
-            padding: 12px 6px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 4px;
-            transition: transform 0.2s ease, background 0.3s ease;
-        }
-
-        .countdown-item:hover {
-            background: rgba(255, 215, 0, 0.2);
-        }
-
-        .countdown-value {
-            font-size: 2em;
-            font-weight: 800;
-            line-height: 1;
-            font-variant-numeric: tabular-nums;
-            color: var(--tet-gold);
-            text-shadow: 0 2px 12px rgba(255, 215, 0, 0.55);
-        }
-
-        .countdown-label {
-            font-size: 0.7em;
-            font-weight: 600;
-            color: rgba(255, 235, 200, 0.95);
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-
-        /* Hiệu ứng nảy nhẹ mỗi khi giây đổi */
-        .countdown-value.tick {
-            animation: tickPop 0.25s ease-out;
-        }
-
-        @keyframes tickPop {
-            0%   { transform: scale(1.18); opacity: 0.75; }
-            100% { transform: scale(1);    opacity: 1; }
-        }
-
-        /* Câu "Còn ... nữa là giao thừa ..." */
-        .countdown-sentence {
-            margin-top: 16px;
-            padding-top: 14px;
-            border-top: 1px dashed rgba(255, 215, 0, 0.4);
-            text-align: center;
-            color: #fff5e6;
-            font-size: 0.95em;
-            line-height: 1.6;
-            position: relative;
-            z-index: 1;
-        }
-
-        .countdown-sentence strong {
-            color: var(--tet-gold);
-            font-weight: 800;
-            font-variant-numeric: tabular-nums;
-            text-shadow: 0 1px 6px rgba(255, 215, 0, 0.5);
-            padding: 0 2px;
-        }
-
-        /* Main Content */
-        .container {
-            max-width: 1200px;
-            margin: 0 auto;
-            padding: 60px 20px 0;
-            position: relative;
-            z-index: 10;
-        }
-
-        /* Cards */
-        .card {
-            background: var(--bg-white);
-            border-radius: 12px;
-            padding: 20px 24px;
-            text-decoration: none;
-            color: var(--text-primary);
-            display: flex;
-            flex-direction: row;
-            align-items: center;
-            justify-content: flex-start;
-            gap: 16px;
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-            box-shadow: var(--shadow-md);
-            border: 2px solid rgba(37, 99, 235, 0.25);
-            position: relative;
-            overflow: hidden;
-            width: 100%;
-        }
-
-        .card:hover {
-            transform: translateY(-4px);
-            box-shadow: var(--shadow-lg);
-            background: linear-gradient(135deg, rgba(37, 99, 235, 0.03) 0%, rgba(124, 58, 237, 0.03) 100%);
-        }
-
-        .card-icon {
-            font-size: 2em;
-            flex-shrink: 0;
-            display: inline-block;
-            animation: appear 0.6s ease-out backwards;
-        }
-
-        .card-content {
-            flex: 1;
-            text-align: left;
-        }
-
-        .card h3 {
-            font-size: 1.1em;
-            font-weight: 600;
-            margin-bottom: 4px;
-            color: var(--text-primary);
-        }
-
-        .card p {
-            font-size: 0.85em;
-            color: var(--text-secondary);
-            margin: 0;
-            line-height: 1.4;
-        }
-
-        .card-link {
-            display: inline-flex;
-            align-items: center;
-            padding: 8px 16px;
-            background: linear-gradient(135deg, var(--primary), var(--primary-light));
-            color: white;
-            border-radius: 6px;
-            font-size: 0.85em;
-            font-weight: 600;
-            transition: all 0.3s ease;
-            text-decoration: none;
-            gap: 4px;
-            flex-shrink: 0;
-        }
-
-        .card-link:hover {
-            transform: translateX(3px);
-            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
-        }
-
-        /* Category Sections */
-        .category {
-            margin-bottom: 60px;
-        }
-
-        .category-title {
-            font-size: 1.6em;
-            font-weight: 700;
-            margin-bottom: 24px;
-            color: var(--text-primary);
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-
-        .category-title::before {
-            content: '';
-            width: 4px;
-            height: 28px;
-            background: linear-gradient(180deg, var(--primary), var(--secondary));
-            border-radius: 2px;
-        }
-
-        .cards-grid {
-            display: flex;
-            flex-direction: column;
-            gap: 16px;
-        }
-
-        /* Footer */
-        .footer {
-            background: var(--text-primary);
-            color: white;
-            padding: 60px 20px;
-            text-align: center;
-            margin-top: 80px;
-        }
-
-        .footer-content {
-            max-width: 600px;
-            margin: 0 auto;
-        }
-
-        .footer-links {
-            display: flex;
-            justify-content: center;
-            gap: 24px;
-            margin-top: 24px;
-            flex-wrap: wrap;
-        }
-
-        .footer-links a {
-            color: white;
-            text-decoration: none;
-            opacity: 0.8;
-            transition: opacity 0.3s;
-        }
-
-        .footer-links a:hover {
-            opacity: 1;
-        }
-
-        .copyright {
-            margin-top: 24px;
-            padding-top: 24px;
-            border-top: 1px solid rgba(255,255,255,0.1);
-            font-size: 0.9em;
-            opacity: 0.7;
-        }
-
-        /* Watermark */
-        .watermark {
-            position: fixed;
-            right: 8px;
-            bottom: 4px;
-            font-size: 0.7em;
-            opacity: 0.15;
-            margin: 0;
-            pointer-events: none;
-            user-select: none;
-        }
-
-        /* Animations */
-        @keyframes slideDown {
-            from {
-                opacity: 0;
-                transform: translateY(-20px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
-        @keyframes float {
-            0%, 100% { transform: translateY(0); }
-            50%      { transform: translateY(20px); }
-        }
-
-        @keyframes appear {
-            from {
-                opacity: 0;
-                transform: scale(0.8);
-            }
-            to {
-                opacity: 1;
-                transform: scale(1);
-            }
-        }
-
-        /* Stagger animation for cards (tối đa 6 card mỗi grid) */
-        .card {
-            animation: appear 0.6s ease-out backwards;
-        }
-
-        .card:nth-child(1) { animation-delay: 0.1s; }
-        .card:nth-child(2) { animation-delay: 0.2s; }
-        .card:nth-child(3) { animation-delay: 0.3s; }
-        .card:nth-child(4) { animation-delay: 0.4s; }
-        .card:nth-child(5) { animation-delay: 0.5s; }
-        .card:nth-child(6) { animation-delay: 0.6s; }
-
-        /* Responsive */
-        @media (max-width: 768px) {
-            .header {
-                padding: 40px 20px 60px;
-            }
-
-            .header h1 {
-                font-size: 2em;
-            }
-
-            .header p {
-                font-size: 1em;
-            }
-
-            .category-title {
-                font-size: 1.3em;
-            }
-        }
-
-        @media (max-width: 480px) {
-            .container {
-                padding: 0 16px;
-            }
-
-            .header h1 {
-                font-size: 1.6em;
-                margin-bottom: 8px;
-            }
-
-            .card {
-                flex-direction: column;
-                text-align: center;
-                align-items: center;
-                gap: 12px;
-            }
-
-            .card-content {
-                text-align: center;
-            }
-
-            .card-icon {
-                font-size: 1.8em;
-            }
-
-            .card {
-                padding: 16px;
-            }
-
-            .footer-links {
-                gap: 16px;
-            }
-
-            /* Responsive cho countdown */
-            .countdown {
-                padding: 22px 12px 16px;
-                margin-top: 24px;
-                border-radius: 14px;
-            }
-            .countdown-value { font-size: 1.5em; }
-            .countdown-label { font-size: 0.62em; }
-            .countdown-timer { gap: 6px; }
-            .countdown-item { padding: 9px 4px; }
-            .countdown-title { font-size: 0.88em; }
-            .countdown-sentence { font-size: 0.82em; }
-            .countdown .lantern-l,
-            .countdown .lantern-r { font-size: 1.4em; top: 4px; }
-        }
-
-        /* Utility */
-        .text-gradient {
-            background: linear-gradient(135deg, var(--primary), var(--secondary));
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trình đọc thông tin IPA</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  body {
+    font-family: 'Inter', sans-serif;
+    background: #f7f9fc;
+    margin: 0; padding: 0;
+    color: #1d1d1f;
+  }
+  header {
+    background: linear-gradient(135deg, #007aff, #3b82f6);
+    color: white;
+    text-align: center;
+    padding: 18px;
+    font-size: 1.3rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+  header img { width: 28px; height: 28px; border-radius: 6px; }
+  main {
+    max-width: 720px;
+    margin: 30px auto;
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.05);
+  }
+  .drop-zone {
+    width: 100%;
+    padding: 28px 16px;
+    border: 2px dashed #cbd5e1;
+    border-radius: 10px;
+    background: #f8fafc;
+    cursor: pointer;
+    text-align: center;
+    transition: border-color 0.2s, background 0.2s;
+    position: relative;
+    box-sizing: border-box;
+  }
+  .drop-zone:hover, .drop-zone.dragging { border-color: #007aff; background: #eff6ff; }
+  .drop-zone input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+  .drop-zone-icon { font-size: 2rem; margin-bottom: 8px; }
+  .drop-zone-text { font-size: 0.95rem; color: #64748b; }
+  .drop-zone-text b { color: #007aff; }
+
+  /* Khu vực nhập link IPA */
+  .url-box {
+    display: flex;
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .url-input-wrap {
+    position: relative;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+  }
+  .url-input {
+    width: 100%;
+    padding: 11px 36px 11px 14px;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 10px;
+    font-size: 0.92rem;
+    font-family: 'Inter', sans-serif;
+    outline: none;
+    transition: border-color 0.2s;
+    box-sizing: border-box;
+  }
+  .url-input:focus { border-color: #007aff; }
+  .clear-url-btn {
+    position: absolute;
+    right: 8px;
+    width: 22px;
+    height: 22px;
+    border: none;
+    border-radius: 99px;
+    background: #e2e8f0;
+    color: #475569;
+    font-size: 0.85rem;
+    line-height: 1;
+    cursor: pointer;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    transition: background 0.15s, color 0.15s;
+  }
+  .clear-url-btn:hover { background: #cbd5e1; color: #111827; }
+  .clear-url-btn.show { display: inline-flex; }
+  .url-btn {
+    background: #007aff;
+    color: white;
+    border: none;
+    border-radius: 10px;
+    padding: 0 18px;
+    font-size: 0.92rem;
+    font-weight: 600;
+    font-family: 'Inter', sans-serif;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s;
+  }
+  .url-btn:hover { background: #0062cc; }
+  .url-btn:disabled { background: #94a3b8; cursor: not-allowed; }
+  .url-hint {
+    font-size: 0.78rem;
+    color: #64748b;
+    margin-top: 6px;
+  }
+
+  .progress-container { width: 100%; background: #e5e7eb; border-radius: 8px; height: 8px; margin-top: 12px; overflow: hidden; display: none; }
+  .progress-bar { width: 0%; height: 8px; background: linear-gradient(90deg, #60a5fa, #2563eb); transition: width 0.4s ease; }
+
+  .result {
+    margin-top: 22px;
+    background: #f9fafb;
+    border-radius: 10px;
+    border: 1px solid #e2e8f0;
+    overflow: hidden;
+    display: none;
+    animation: fadeIn 0.3s ease;
+  }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+
+  .result-row { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-bottom: 1px solid #f1f5f9; }
+  .result-row:last-child { border-bottom: none; }
+  .result-icon { width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; flex-shrink: 0; }
+  .icon-blue   { background: #dbeafe; }
+  .icon-green  { background: #dcfce7; }
+  .icon-purple { background: #ede9fe; }
+  .icon-orange { background: #ffedd5; }
+  .icon-pink   { background: #fce7f3; }
+  .icon-teal   { background: #ccfbf1; }
+  .icon-indigo { background: #e0e7ff; }
+  .icon-emerald { background: #d1fae5; }
+  .result-label { font-size: 0.78rem; color: #007aff; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 3px; }
+  .result-value { font-size: 0.97rem; font-weight: 600; color: #111827; word-break: break-all; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .copy-btn { background: none; border: none; cursor: pointer; color: #9ca3af; padding: 2px 5px; border-radius: 4px; font-size: 0.75rem; transition: color 0.15s, background 0.15s; flex-shrink: 0; }
+  .copy-btn:hover { color: #007aff; background: #eff6ff; }
+
+  /* Nút App Store */
+  .btn-appstore {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: #007aff;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    font-family: 'Inter', sans-serif;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background 0.15s, transform 0.1s;
+    flex-shrink: 0;
+  }
+  .btn-appstore:hover { background: #0062cc; transform: translateY(-1px); }
+  .btn-appstore:active { transform: translateY(0); }
+  .btn-appstore svg { width: 13px; height: 13px; }
+
+  /* Nút tải iTunesMetadata.plist */
+  .btn-download {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #10b981;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    padding: 6px 13px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    font-family: 'Inter', sans-serif;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+    flex-shrink: 0;
+  }
+  .btn-download:hover { background: #059669; transform: translateY(-1px); }
+  .btn-download:active { transform: translateY(0); }
+  .btn-download svg { width: 13px; height: 13px; }
+
+  .badge-notfound { font-size: 0.75rem; font-weight: 500; color: #92400e; background: #fef3c7; border-radius: 6px; padding: 2px 8px; }
+
+  .error-box { display: none; margin-top: 16px; background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; padding: 14px 18px; color: #dc2626; font-size: 0.9rem; }
+
+  .toast { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(14px); background: #111827; color: #fff; padding: 10px 22px; border-radius: 99px; font-size: 0.85rem; font-weight: 500; opacity: 0; pointer-events: none; transition: all 0.25s; white-space: nowrap; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  footer { text-align: center; color: #777; margin: 20px 0; font-size: 0.9rem; }
+  footer a { display: inline-block; margin-bottom: 5px; color: #007aff; text-decoration: none; font-weight: 600; }
+  footer a:hover { text-decoration: underline; }
+</style>
 </head>
 <body>
-    <!-- Header -->
-    <header class="header">
-        <div class="header-content">
-            <h1>Minh Nhựt</h1>
-            <p>Bộ Công Cụ & Ứng Dụng Web</p>
-            <div class="year-badge">✨ Năm 2026 - Thành Công & Hạnh Phúc</div>
 
-            <!-- Countdown Tết 2027 - Màu Tết -->
-            <div class="countdown">
-                <span class="lantern-l">🏮</span>
-                <span class="lantern-r">🏮</span>
+<header>
+  <img src="https://github.com/nhut990/files/releases/download/V2.0-icon/IMG_5906.png" alt="icon">
+  Trình đọc thông tin IPA
+</header>
 
-                <div class="countdown-title">🧧 Tết Nguyên Đán Đinh Mùi 2027 🧧</div>
+<main>
+  <div class="drop-zone" id="drop-zone">
+    <input type="file" id="ipaFile" accept=".ipa">
+    <div class="drop-zone-icon">📦</div>
+    <div class="drop-zone-text">Kéo thả file IPA vào đây hoặc <b>nhấn để chọn</b></div>
+  </div>
 
-                <div class="countdown-timer">
-                    <div class="countdown-item">
-                        <span class="countdown-value" id="cd-days">--</span>
-                        <span class="countdown-label">Ngày</span>
-                    </div>
-                    <div class="countdown-item">
-                        <span class="countdown-value" id="cd-hours">--</span>
-                        <span class="countdown-label">Giờ</span>
-                    </div>
-                    <div class="countdown-item">
-                        <span class="countdown-value" id="cd-minutes">--</span>
-                        <span class="countdown-label">Phút</span>
-                    </div>
-                    <div class="countdown-item">
-                        <span class="countdown-value" id="cd-seconds">--</span>
-                        <span class="countdown-label">Giây</span>
-                    </div>
-                </div>
-
-                <div class="countdown-sentence" id="cd-sentence">
-                    Còn <strong id="cd-s-days">--</strong> ngày
-                    <strong id="cd-s-hours">--</strong> giờ
-                    <strong id="cd-s-minutes">--</strong> phút
-                    <strong id="cd-s-seconds">--</strong> giây
-                    nữa là giao thừa Tết Nguyên Đán Đinh Mùi 2027 🎊
-                </div>
-            </div>
-        </div>
-    </header>
-
-    <!-- Main Content -->
-    <div class="container">
-        <!-- Category: Multimedia -->
-        <section class="category">
-            <h2 class="category-title">🎵 Âm Thanh & Đa Phương Tiện</h2>
-            <div class="cards-grid">
-                <a href="https://nhut990.github.io/audio/" class="card">
-                    <div class="card-icon">🎙️</div>
-                    <div class="card-content">
-                        <h3>Audio</h3>
-                        <p>Những bài hát không lời bất hủ, nhạc nền đài truyền hình, radio và ký ức xưa</p>
-                    </div>
-                    <span class="card-link">Mở →</span>
-                </a>
-
-                <a href="https://nhut990.github.io/piano/" class="card">
-                    <div class="card-icon">🎹</div>
-                    <div class="card-content">
-                        <h3>Giả Lập Piano</h3>
-                        <p>Piano ảo với giao diện tương tác thực tế</p>
-                    </div>
-                    <span class="card-link">Mở →</span>
-                </a>
-
-                <a href="https://nhut990.github.io/piano/chord/" class="card">
-                    <div class="card-icon">🎼</div>
-                    <div class="card-content">
-                        <h3>Hợp Âm Piano</h3>
-                        <p>Tìm hiểu và thực hành các hợp âm piano</p>
-                    </div>
-                    <span class="card-link">Mở →</span>
-                </a>
-            </div>
-        </section>
-
-        <!-- Category: Design & Color -->
-        <section class="category">
-            <h2 class="category-title">🎨 Thiết Kế & Màu Sắc</h2>
-            <div class="cards-grid">
-                <a href="https://nhut990.github.io/color/" class="card">
-                    <div class="card-icon">🎨</div>
-                    <div class="card-content">
-                        <h3>Xem Mã Màu</h3>
-                        <p>Khám phá và quản lý các mã màu hex, RGB, HSL</p>
-                    </div>
-                    <span class="card-link">Mở →</span>
-                </a>
-
-                <a href="https://nhut990.github.io/color/lcd/" class="card">
-                    <div class="card-icon">📺</div>
-                    <div class="card-content">
-                        <h3>Test Màn Hình</h3>
-                        <p>Kiểm tra và hiệu chỉnh màu sắc màn hình</p>
-                    </div>
-                    <span class="card-link">Mở →</span>
-                </a>
-            </div>
-        </section>
-
-        <!-- Category: Testing & Tools -->
-        <section class="category">
-            <h2 class="category-title">🛠️ Công Cụ & Kiểm Tra</h2>
-            <div class="cards-grid">
-                <a href="https://nhut990.github.io/camtest/" class="card">
-                    <div class="card-icon">📷</div>
-                    <div class="card-content">
-                        <h3>Test Camera & Micro</h3>
-                        <p>Kiểm tra camera và microphone của thiết bị</p>
-                    </div>
-                    <span class="card-link">Mở →</span>
-                </a>
-
-                <a href="https://nhut990.github.io/qr-code/" class="card">
-                    <div class="card-icon">📱</div>
-                    <div class="card-content">
-                        <h3>Tạo & Đọc Mã QR</h3>
-                        <p>Tạo mã QR nhanh chóng và quét mã QR từ hình ảnh</p>
-                    </div>
-                    <span class="card-link">Mở →</span>
-                </a>
-
-                <a href="https://nhut990.github.io/keyboard-test/" class="card">
-                    <div class="card-icon">⌨️</div>
-                    <div class="card-content">
-                        <h3>Test Bàn Phím PC, Laptop</h3>
-                        <p>Kiểm tra các phím bàn phím và chức năng tương ứng</p>
-                    </div>
-                    <span class="card-link">Mở →</span>
-                </a>
-
-                <a href="https://nhut990.github.io/html-Tester/" class="card">
-                    <div class="card-icon">💻</div>
-                    <div class="card-content">
-                        <h3>HTML Tester</h3>
-                        <p>Soạn, chạy thử và xem trước code HTML/CSS/JS trực tiếp trên trình duyệt</p>
-                    </div>
-                    <span class="card-link">Mở →</span>
-                </a>
-
-                <a href="https://nhut990.github.io/photo-gps/" class="card">
-                    <div class="card-icon">📍</div>
-                    <div class="card-content">
-                        <h3>Xác Định Vị Trí Từ Hình Ảnh</h3>
-                        <p>Trích xuất tọa độ GPS từ ảnh gốc, hỗ trợ JPG, PNG, HEIC</p>
-                    </div>
-                    <span class="card-link">Mở →</span>
-                </a>
-
-                <a href="https://nhut990.github.io/calculator/" class="card">
-                    <div class="card-icon">🧮</div>
-                    <div class="card-content">
-                        <h3>Máy Tính</h3>
-                        <p>Máy tính toán online cơ bản thông minh, có lưu lại lịch sử tính toán</p>
-                    </div>
-                    <span class="card-link">Mở →</span>
-                </a>
-            </div>
-        </section>
-
-        <!-- Category: Productivity -->
-        <section class="category">
-            <h2 class="category-title">📅 Năng Suất & Tổ Chức</h2>
-            <div class="cards-grid">
-                <a href="https://nhut990.github.io/lich/" class="card">
-                    <div class="card-icon">📆</div>
-                    <div class="card-content">
-                        <h3>Lịch</h3>
-                        <p>Quản lý lịch và sự kiện hàng ngày</p>
-                    </div>
-                    <span class="card-link">Mở →</span>
-                </a>
-            </div>
-        </section>
-
-        <!-- Category: System & Apps -->
-        <section class="category">
-            <h2 class="category-title">💻 Hệ Thống & Ứng Dụng</h2>
-            <div class="cards-grid">
-                <a href="https://nhut990.github.io/Windows/" class="card">
-                    <div class="card-icon">🪟</div>
-                    <div class="card-content">
-                        <h3>Windows</h3>
-                        <p>Công cụ, phần mềm, bản ISO và hướng dẫn cài đặt Windows</p>
-                    </div>
-                    <span class="card-link">Mở →</span>
-                </a>
-
-                <a href="https://nhut990.github.io/appcuios/" class="card">
-                    <div class="card-icon">📱</div>
-                    <div class="card-content">
-                        <h3>Ứng Dụng iOS Cũ</h3>
-                        <p>Truy cập ứng dụng iOS phiên bản cũ</p>
-                    </div>
-                    <span class="card-link">Mở →</span>
-                </a>
-
-                <a href="https://nhut990.github.io/Bundle/" class="card">
-                    <div class="card-icon">📦</div>
-                    <div class="card-content">
-                        <h3>Tìm Bundle ID</h3>
-                        <p>Tìm Bundle ID của ứng dụng App Store</p>
-                    </div>
-                    <span class="card-link">Mở →</span>
-                </a>
-
-                <a href="https://nhut990.github.io/i/" class="card">
-                    <div class="card-icon">🔗</div>
-                    <div class="card-content">
-                        <h3>Tạo Link Cài Đặt IPA</h3>
-                        <p>Tạo liên kết cài đặt trực tiếp cho file IPA trên thiết bị iOS</p>
-                    </div>
-                    <span class="card-link">Mở →</span>
-                </a>
-            </div>
-        </section>
-
-        <!-- Category: Games & Entertainment -->
-        <section class="category">
-            <h2 class="category-title">🎮 Trò Chơi & Giải Trí</h2>
-            <div class="cards-grid">
-                <a href="https://nhut990.github.io/nes/" class="card">
-                    <div class="card-icon">🕹️</div>
-                    <div class="card-content">
-                        <h3>Giả Lập Nintendo NES</h3>
-                        <p>Chơi game NES online ngay trên trình duyệt với nhiều game có sẵn</p>
-                    </div>
-                    <span class="card-link">Mở →</span>
-                </a>
-            </div>
-        </section>
+  <div class="url-box">
+    <div class="url-input-wrap">
+      <input type="url" class="url-input" id="ipaUrl" placeholder="Dán link trực tiếp tới file .ipa (chỉ đọc mục lục & plist, không tải nguyên file)...">
+      <button type="button" class="clear-url-btn" id="btnClearUrl" title="Xóa link" onclick="clearUrlInput()">×</button>
     </div>
+    <button class="url-btn" id="btnFetchUrl" onclick="processIPAUrl()">Đọc link</button>
+  </div>
+  <div class="url-hint">Chỉ hỗ trợ link file .IPA  Direct link (download trực tiếp)</div>
 
-    <!-- Footer -->
-    <footer class="footer">
-        <div class="footer-content">
-            <div class="footer-links">
-                <a href="#top">Về Đầu Trang</a>
-            </div>
+  <div class="progress-container" id="progressContainer">
+    <div class="progress-bar" id="progressBar"></div>
+  </div>
 
-            <div class="copyright">
-                <p>Created by <strong>Minh Nhựt</strong></p>
-                <p>&copy; 2026 - All Rights Reserved</p>
-            </div>
+  <div class="error-box" id="errorBox"></div>
+
+  <div class="result" id="result">
+    <div class="result-row">
+      <div class="result-icon icon-blue">📁</div>
+      <div style="flex:1;min-width:0">
+        <div class="result-label">Tên file</div>
+        <div class="result-value"><span id="val-filename">—</span></div>
+      </div>
+    </div>
+    <div class="result-row">
+      <div class="result-icon icon-purple">🆔</div>
+      <div style="flex:1;min-width:0">
+        <div class="result-label">Bundle ID</div>
+        <div class="result-value">
+          <span id="val-bundle">—</span>
+          <button class="copy-btn" onclick="copyVal('val-bundle')">📋</button>
         </div>
-        <p class="watermark">nhut117se4</p>
-    </footer>
+      </div>
+    </div>
+    <div class="result-row">
+      <div class="result-icon icon-green">🏷️</div>
+      <div style="flex:1;min-width:0">
+        <div class="result-label">Tên ứng dụng</div>
+        <div class="result-value">
+          <span id="val-appname">—</span>
+          <button class="copy-btn" onclick="copyVal('val-appname')">📋</button>
+        </div>
+      </div>
+    </div>
+    <div class="result-row">
+      <div class="result-icon icon-orange">🔢</div>
+      <div style="flex:1;min-width:0">
+        <div class="result-label">Phiên bản</div>
+        <div class="result-value">
+          <span id="val-version">—</span>
+          <button class="copy-btn" onclick="copyVal('val-version')">📋</button>
+        </div>
+      </div>
+    </div>
+    <div class="result-row">
+      <div class="result-icon icon-pink">📱</div>
+      <div style="flex:1;min-width:0">
+        <div class="result-label">iOS tối thiểu</div>
+        <div class="result-value">
+          <span id="val-ios">—</span>
+          <button class="copy-btn" onclick="copyVal('val-ios')">📋</button>
+        </div>
+        <div style="font-size:0.75rem;color:#94a3b8;margin-top:3px;">Yêu cầu iOS <span id="val-ios-note">—</span> trở lên để cài đặt</div>
+      </div>
+    </div>
+    <div class="result-row">
+      <div class="result-icon icon-blue">👤</div>
+      <div style="flex:1;min-width:0">
+        <div class="result-label">Nhà phát triển</div>
+        <div class="result-value">
+          <span id="val-developer">—</span>
+          <button class="copy-btn" onclick="copyVal('val-developer')">📋</button>
+        </div>
+      </div>
+    </div>
+    <div class="result-row">
+      <div class="result-icon icon-indigo">🍎</div>
+      <div style="flex:1;min-width:0">
+        <div class="result-label">Apple ID (Tài khoản tải)</div>
+        <div class="result-value">
+          <span id="val-appleid">—</span>
+          <button class="copy-btn" id="btn-copy-appleid" onclick="copyVal('val-appleid')" style="display:none">📋</button>
+        </div>
+      </div>
+    </div>
+    <div class="result-row">
+      <div class="result-icon icon-teal">🛒</div>
+      <div style="flex:1;min-width:0">
+        <div class="result-label">Item ID (App Store)</div>
+        <div class="result-value">
+          <span id="val-itemid">—</span>
+          <button class="copy-btn" id="btn-copy-itemid" onclick="copyVal('val-itemid')" style="display:none">📋</button>
+          <a class="btn-appstore" id="btn-appstore" href="#" target="_blank" style="display:none">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
+            </svg>
+            App Store
+          </a>
+        </div>
+      </div>
+    </div>
+    <div class="result-row">
+      <div class="result-icon icon-emerald">📥</div>
+      <div style="flex:1;min-width:0">
+        <div class="result-label">iTunesMetadata.plist (thư mục gốc)</div>
+        <div class="result-value">
+          <button class="btn-download" id="btn-download-meta" onclick="downloadMetaFile()" style="display:none">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+            </svg>
+            Tải xuống
+          </button>
+          <span class="badge-notfound" id="meta-notfound" style="display:none">Không có trong IPA này</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
 
-    <!-- Countdown Tết 2027 Script -->
-    <script>
-    (function () {
-        // 🎯 Mốc giao thừa Tết Đinh Mùi: 00:00 ngày 06/02/2027 (giờ VN, UTC+7)
-        // Muốn đổi mốc chỉ cần sửa chuỗi ISO bên dưới.
-        const targetDate = new Date('2027-02-06T00:00:00+07:00').getTime();
+<footer>
+  <a href="https://nhut990.github.io" target="_blank">Trang chủ</a><br>
+  © 2025 — IPA Info Reader
+</footer>
 
-        // Các phần tử của khung số
-        const elDays    = document.getElementById('cd-days');
-        const elHours   = document.getElementById('cd-hours');
-        const elMinutes = document.getElementById('cd-minutes');
-        const elSeconds = document.getElementById('cd-seconds');
+<div class="toast" id="toast">✓ Đã sao chép</div>
 
-        // Các phần tử trong câu mô tả
-        const elSDays    = document.getElementById('cd-s-days');
-        const elSHours   = document.getElementById('cd-s-hours');
-        const elSMinutes = document.getElementById('cd-s-minutes');
-        const elSSeconds = document.getElementById('cd-s-seconds');
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/plist@3.0.6/dist/plist.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bplist-parser@0.3.2/dist/bplist-parser.min.js"></script>
 
-        const elTitle    = document.querySelector('.countdown-title');
-        const elSentence = document.getElementById('cd-sentence');
+<script>
+const WORKER_PROXY = "https://ios.nhut990.workers.dev/?url=";
 
-        const pad = (n) => String(n).padStart(2, '0');
+// Bytes gốc của iTunesMetadata.plist (nếu có) để phục vụ tải xuống
+let currentMetaBytes = null;
 
-        let prevSeconds = -1;
-        let isDone = false;
+const dropZone     = document.getElementById('drop-zone');
+const fileInput    = document.getElementById('ipaFile');
+const urlInput     = document.getElementById('ipaUrl');
+const btnUrl       = document.getElementById('btnFetchUrl');
+const btnClearUrl  = document.getElementById('btnClearUrl');
 
-        function updateCountdown() {
-            const diff = targetDate - Date.now();
+function toggleClearUrlBtn() {
+  btnClearUrl.classList.toggle('show', urlInput.value.length > 0);
+}
 
-            // ===== Đã tới / qua giao thừa =====
-            if (diff <= 0) {
-                if (isDone) return;
-                isDone = true;
+function clearUrlInput() {
+  urlInput.value = '';
+  toggleClearUrlBtn();
+  urlInput.focus();
+}
 
-                // Khung số -> 0
-                elDays.textContent    = '0';
-                elHours.textContent   = '00';
-                elMinutes.textContent = '00';
-                elSeconds.textContent = '00';
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragging'); });
+dropZone.addEventListener('dragleave', e => { if (!dropZone.contains(e.relatedTarget)) dropZone.classList.remove('dragging'); });
+dropZone.addEventListener('drop', e => {
+  e.preventDefault(); dropZone.classList.remove('dragging');
+  const f = e.dataTransfer.files[0];
+  if (f) processIPA(f);
+});
+fileInput.addEventListener('change', () => { if (fileInput.files[0]) processIPA(fileInput.files[0]); });
+urlInput.addEventListener('input', toggleClearUrlBtn);
+urlInput.addEventListener('keydown', e => { if (e.key === 'Enter') processIPAUrl(); });
 
-                // Tiêu đề -> lời chúc
-                if (elTitle) {
-                    elTitle.textContent = '🎉 Chúc Mừng Năm Mới Đinh Mùi 2027! 🎉';
-                }
+function extractAppleId(meta) {
+  if (!meta || typeof meta !== 'object') return null;
+  if (meta['apple-id']) return String(meta['apple-id']).trim();
+  if (meta['appleId']) return String(meta['appleId']).trim();
+  const dlInfo = meta['com.apple.iTunesStore.downloadInfo'];
+  if (dlInfo && typeof dlInfo === 'object') {
+    const accInfo = dlInfo['accountInfo'];
+    if (accInfo && typeof accInfo === 'object' && accInfo['AppleID']) {
+      return String(accInfo['AppleID']).trim();
+    }
+  }
+  return null;
+}
 
-                // Câu mô tả -> lời chúc
-                if (elSentence) {
-                    elSentence.innerHTML =
-                        '🎊 Giao thừa đã đến — Chúc Mừng Năm Mới Đinh Mùi 2027, Vạn Sự Như Ý! 🎊';
-                }
-                return;
-            }
+function renderResult(fileName, info, meta) {
+  let itemId = null;
+  if (meta && meta['itemId'] !== undefined && meta['itemId'] !== null) {
+    itemId = String(meta['itemId']);
+  }
 
-            // ===== Đang đếm ngược =====
-            const totalSeconds = Math.floor(diff / 1000);
-            const days    = Math.floor(totalSeconds / 86400);
-            const hours   = Math.floor((totalSeconds % 86400) / 3600);
-            const minutes = Math.floor((totalSeconds % 3600) / 60);
-            const seconds = totalSeconds % 60;
+  const appleId = extractAppleId(meta);
 
-            // Khung số
-            elDays.textContent    = days;           // ngày có thể > 99 -> hiển thị đủ
-            elHours.textContent   = pad(hours);
-            elMinutes.textContent = pad(minutes);
-            elSeconds.textContent = pad(seconds);
+  set('val-filename', fileName);
+  set('val-bundle',   info['CFBundleIdentifier'] || '(không có)');
+  set('val-appname',  info['CFBundleDisplayName'] || info['CFBundleName'] || '(không có)');
+  set('val-version',  info['CFBundleShortVersionString'] || info['CFBundleVersion'] || '(không có)');
+  const iosVer = info['MinimumOSVersion'] || info['LSMinimumSystemVersion'] || '';
+  set('val-ios',      iosVer || '(không có)');
+  set('val-ios-note', iosVer || '?');
 
-            // Câu "Còn X ngày Y giờ Z phút W giây nữa là giao thừa ..."
-            if (elSDays)    elSDays.textContent    = days;
-            if (elSHours)   elSHours.textContent   = pad(hours);
-            if (elSMinutes) elSMinutes.textContent = pad(minutes);
-            if (elSSeconds) elSSeconds.textContent = pad(seconds);
+  // Nhà phát triển
+  set('val-developer', meta ? (meta['artistName'] || '(không có)') : '(không có)');
 
-            // Hiệu ứng nảy khi giây đổi
-            if (seconds !== prevSeconds) {
-                elSeconds.classList.remove('tick');
-                void elSeconds.offsetWidth; // force reflow để restart animation
-                elSeconds.classList.add('tick');
-                prevSeconds = seconds;
-            }
+  // Apple ID (từ iTunesMetadata.plist)
+  const appleIdEl      = document.getElementById('val-appleid');
+  const btnCopyAppleId = document.getElementById('btn-copy-appleid');
+  if (appleId) {
+    appleIdEl.textContent        = appleId;
+    btnCopyAppleId.style.display = '';
+  } else {
+    appleIdEl.innerHTML          = '<span class="badge-notfound">Không có (IPA không qua App Store)</span>';
+    btnCopyAppleId.style.display = 'none';
+  }
+
+  // Item ID + nút App Store
+  const itemIdEl = document.getElementById('val-itemid');
+  const btnCopy  = document.getElementById('btn-copy-itemid');
+  const btnStore = document.getElementById('btn-appstore');
+
+  if (itemId) {
+    itemIdEl.textContent   = itemId;
+    btnCopy.style.display  = '';
+    btnStore.href          = `https://apps.apple.com/app/id${itemId}`;
+    btnStore.style.display = '';
+  } else {
+    itemIdEl.innerHTML     = '<span class="badge-notfound">Không có (IPA không qua App Store)</span>';
+    btnCopy.style.display  = 'none';
+    btnStore.style.display = 'none';
+  }
+
+  // Nút tải iTunesMetadata.plist
+  const btnDownload  = document.getElementById('btn-download-meta');
+  const noMetaBadge  = document.getElementById('meta-notfound');
+  if (currentMetaBytes && currentMetaBytes.length > 0) {
+    btnDownload.style.display = '';
+    noMetaBadge.style.display = 'none';
+  } else {
+    btnDownload.style.display = 'none';
+    noMetaBadge.style.display = '';
+  }
+}
+
+/* ── TẢI XUỐNG iTunesMetadata.plist ── */
+function downloadMetaFile() {
+  if (!currentMetaBytes || currentMetaBytes.length === 0) {
+    showToast('⚠ Không có iTunesMetadata.plist để tải');
+    return;
+  }
+  try {
+    const blob = new Blob([currentMetaBytes], { type: 'application/octet-stream' });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href     = url;
+    a.download = 'iTunesMetadata.plist';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    showToast('✓ Đã bắt đầu tải xuống');
+  } catch (err) {
+    showToast('❌ Lỗi tải xuống: ' + (err.message || err));
+  }
+}
+
+/* ── ĐỌC FILE IPA TRÊN MÁY ── */
+async function processIPA(file) {
+  showError('');
+  showResult(false);
+  showProgress(true);
+  currentMetaBytes = null;
+
+  let progress = 0;
+  const fake = setInterval(() => {
+    if (progress < 88) { progress += 8; setProgress(progress); }
+  }, 130);
+
+  try {
+    const buf   = await file.arrayBuffer();
+    const zip   = await JSZip.loadAsync(buf);
+    const files = Object.keys(zip.files);
+
+    // ── Info.plist ──
+    const infoPath = files.find(p => /^Payload\/[^/]+\.app\/Info\.plist$/i.test(p));
+    if (!infoPath) throw new Error('Không tìm thấy Info.plist trong gói IPA.');
+    const infoBytes = await zip.file(infoPath).async('uint8array');
+    const info = await parsePlist(infoBytes);
+
+    // ── iTunesMetadata.plist → itemId, appleId + bytes để tải xuống ──
+    let meta = null;
+    const metaPath = files.find(p => /^iTunesMetadata\.plist$/i.test(p));
+    if (metaPath) {
+      try {
+        const metaBytes = await zip.file(metaPath).async('uint8array');
+        currentMetaBytes = new Uint8Array(metaBytes); // copy an toàn
+        try { meta = await parsePlist(metaBytes); } catch (_) {}
+      } catch (_) {
+        currentMetaBytes = null;
+      }
+    }
+
+    renderResult(file.name, info, meta);
+
+    clearInterval(fake); setProgress(100);
+    setTimeout(() => { showProgress(false); showResult(true); }, 350);
+
+  } catch (err) {
+    clearInterval(fake); setProgress(0);
+    setTimeout(() => showProgress(false), 300);
+    showError('❌ Lỗi khi đọc IPA: ' + (err.message || err));
+  }
+}
+
+/* ── ĐỌC QUA LINK (CHỈ ĐỌC PHẦN MỤC LỤC & PLIST, KHÔNG TẢI NGUYÊN FILE) ── */
+async function processIPAUrl() {
+  const rawUrl = urlInput.value.trim();
+  if (!rawUrl) {
+    showError('❌ Vui lòng nhập link trực tiếp tới file .ipa.');
+    return;
+  }
+
+  showError('');
+  showResult(false);
+  showProgress(true);
+  setProgress(15);
+  btnUrl.disabled = true;
+  currentMetaBytes = null;
+
+  try {
+    const proxiedUrl = WORKER_PROXY + encodeURIComponent(rawUrl);
+
+    // 1. Lấy tổng dung lượng file bằng Range: bytes=0-0 (chỉ xin đúng 1 byte đầu tiên)
+    const probeResp = await fetch(proxiedUrl, {
+      headers: { "Range": "bytes=0-0" }
+    });
+
+    if (probeResp.status !== 206) {
+      if (probeResp.body) await probeResp.body.cancel();
+      throw new Error(`Server trả về mã ${probeResp.status} (không hỗ trợ đọc từng phần HTTP Range).`);
+    }
+
+    const totalSize = parseTotalSizeFromContentRange(probeResp.headers.get("Content-Range"));
+    if (probeResp.body) await probeResp.body.cancel();
+
+    if (!totalSize || totalSize <= 22) {
+      throw new Error("Không xác định được dung lượng file từ Content-Range.");
+    }
+
+    setProgress(28);
+
+    // 2. Tính dải byte cuối file rõ ràng (tối đa ~64KB cuối) để tìm EOCD
+    const tailLen   = Math.min(totalSize, 65560);
+    const tailStart = totalSize - tailLen;
+    const tailEnd   = totalSize - 1;
+
+    const tailResp = await fetch(proxiedUrl, {
+      headers: { "Range": `bytes=${tailStart}-${tailEnd}` }
+    });
+
+    if (tailResp.status !== 206) {
+      if (tailResp.body) await tailResp.body.cancel();
+      throw new Error("Không đọc được phần cuối file theo dải byte.");
+    }
+
+    const tailBuf = new Uint8Array(await tailResp.arrayBuffer());
+    setProgress(48);
+
+    const eocd = findEOCD(tailBuf);
+    if (!eocd) {
+      throw new Error("Không tìm thấy mục lục ZIP ở cuối file.");
+    }
+
+    // 3. Đọc đúng đoạn Central Directory
+    const cdStart = eocd.cdOffset;
+    const cdEnd   = Math.min(totalSize - 1, cdStart + eocd.cdSize - 1);
+    const cdResp  = await fetch(proxiedUrl, {
+      headers: { "Range": `bytes=${cdStart}-${cdEnd}` }
+    });
+    if (cdResp.status !== 206) {
+      if (cdResp.body) await cdResp.body.cancel();
+      throw new Error("Không đọc được danh sách mục lục của file IPA.");
+    }
+
+    const cdBuf = new Uint8Array(await cdResp.arrayBuffer());
+    setProgress(70);
+
+    const entries = parseCentralDirectory(cdBuf);
+    const infoEntry = entries.find(e => /^Payload\/[^/]+\.app\/Info\.plist$/i.test(e.name));
+    if (!infoEntry) {
+      throw new Error("Không tìm thấy Info.plist trong gói IPA.");
+    }
+    const metaEntry = entries.find(e => /^iTunesMetadata\.plist$/i.test(e.name));
+
+    // 4. Chỉ tải và giải nén đúng file Info.plist (và iTunesMetadata.plist nếu có)
+    const infoBytes = await extractEntryByRange(proxiedUrl, infoEntry);
+    const info = await parsePlist(infoBytes);
+    setProgress(90);
+
+    let meta = null;
+    if (metaEntry) {
+      try {
+        const metaBytes = await extractEntryByRange(proxiedUrl, metaEntry);
+        currentMetaBytes = new Uint8Array(metaBytes); // copy an toàn
+        try { meta = await parsePlist(metaBytes); } catch (_) {}
+      } catch (_) {
+        currentMetaBytes = null;
+      }
+    }
+
+    let fileName = "remote.ipa";
+    try {
+      const seg = decodeURIComponent(new URL(rawUrl).pathname.split("/").pop() || "");
+      if (seg) fileName = seg;
+    } catch (_) {}
+
+    renderResult(fileName, info, meta);
+    setProgress(100);
+    setTimeout(() => { showProgress(false); showResult(true); }, 300);
+
+  } catch (err) {
+    setProgress(0);
+    setTimeout(() => showProgress(false), 300);
+    showError("❌ Lỗi khi đọc từ link: " + (err.message || err));
+  } finally {
+    btnUrl.disabled = false;
+  }
+}
+
+function parseTotalSizeFromContentRange(rangeHeader) {
+  if (!rangeHeader) return null;
+  const match = rangeHeader.match(/\/(\d+)$/);
+  return match ? Number(match[1]) : null;
+}
+
+function findEOCD(tailBuf) {
+  const dv = new DataView(tailBuf.buffer, tailBuf.byteOffset, tailBuf.byteLength);
+  const minPos = Math.max(0, tailBuf.length - 65557);
+  for (let i = tailBuf.length - 22; i >= minPos; i--) {
+    if (dv.getUint32(i, true) === 0x06054b50) {
+      const commentLen = dv.getUint16(i + 20, true);
+      if (i + 22 + commentLen <= tailBuf.length) {
+        const cdSize   = dv.getUint32(i + 12, true);
+        const cdOffset = dv.getUint32(i + 16, true);
+        if (cdSize !== 0xffffffff && cdOffset !== 0xffffffff) {
+          return { cdSize, cdOffset };
         }
+      }
+    }
+  }
+  return null;
+}
 
-        // Chạy ngay lần đầu, sau đó mỗi giây
-        updateCountdown();
-        setInterval(updateCountdown, 1000);
-    })();
-    </script>
+function parseCentralDirectory(cdBuf) {
+  const dv = new DataView(cdBuf.buffer, cdBuf.byteOffset, cdBuf.byteLength);
+  const entries = [];
+  let pos = 0;
+
+  while (pos + 46 <= cdBuf.length) {
+    if (dv.getUint32(pos, true) !== 0x02014b50) break;
+
+    const compressionMethod = dv.getUint16(pos + 10, true);
+    const compressedSize    = dv.getUint32(pos + 20, true);
+    const fileNameLen       = dv.getUint16(pos + 28, true);
+    const extraFieldLen     = dv.getUint16(pos + 30, true);
+    const commentLen        = dv.getUint16(pos + 32, true);
+    const localHeaderOffset = dv.getUint32(pos + 42, true);
+
+    const name = new TextDecoder().decode(cdBuf.subarray(pos + 46, pos + 46 + fileNameLen));
+    entries.push({ name, compressionMethod, compressedSize, localHeaderOffset });
+
+    pos += 46 + fileNameLen + extraFieldLen + commentLen;
+  }
+  return entries;
+}
+
+async function extractEntryByRange(proxiedUrl, entry) {
+  const headerStart = entry.localHeaderOffset;
+  const approxEnd   = headerStart + 30 + entry.name.length + 128 + entry.compressedSize - 1;
+
+  const resp = await fetch(proxiedUrl, {
+    headers: { "Range": `bytes=${headerStart}-${approxEnd}` }
+  });
+  if (resp.status !== 206) {
+    if (resp.body) await resp.body.cancel();
+    throw new Error(`Không lấy được dữ liệu của ${entry.name}`);
+  }
+
+  const buf = new Uint8Array(await resp.arrayBuffer());
+  const dv  = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+
+  if (dv.getUint32(0, true) !== 0x04034b50) {
+    throw new Error(`Sai cấu trúc file trong ZIP cho ${entry.name}`);
+  }
+
+  const fnLen    = dv.getUint16(26, true);
+  const extraLen = dv.getUint16(28, true);
+  const dataStart = 30 + fnLen + extraLen;
+  const compressedData = buf.subarray(dataStart, dataStart + entry.compressedSize);
+
+  if (entry.compressionMethod === 0) {
+    return compressedData;
+  }
+  if (entry.compressionMethod === 8) {
+    if (typeof DecompressionStream !== "undefined") {
+      const ds = new DecompressionStream("deflate-raw");
+      const writer = ds.writable.getWriter();
+      writer.write(compressedData);
+      writer.close();
+      const outBuf = await new Response(ds.readable).arrayBuffer();
+      return new Uint8Array(outBuf);
+    }
+    throw new Error("Trình duyệt không hỗ trợ giải nén Deflate.");
+  }
+
+  throw new Error(`Không hỗ trợ kiểu nén ZIP mã ${entry.compressionMethod}`);
+}
+
+/* ── PLIST DISPATCHER ── */
+async function parsePlist(bytes) {
+  const isBinary = bytes[0]===0x62 && bytes[1]===0x70 && bytes[2]===0x6c && bytes[3]===0x69;
+  if (isBinary) {
+    try { const r = parseBinaryPlist(bytes); if (r && typeof r==='object') return r; } catch(_){}
+    try {
+      if (window.bplistParser) {
+        const ab = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset+bytes.byteLength);
+        const p = window.bplistParser.parseBuffer(ab);
+        if (p && p[0]) return p[0];
+      }
+    } catch(_){}
+    try { const r = plist.parse(new TextDecoder('utf-8',{fatal:false}).decode(bytes)); if(r) return r; } catch(_){}
+    throw new Error('Không thể parse binary plist.');
+  } else {
+    try { const r = parseXMLPlist(new TextDecoder().decode(bytes)); if(r && Object.keys(r).length>0) return r; } catch(_){}
+    try { return plist.parse(new TextDecoder().decode(bytes)); }
+    catch(e) { throw new Error('Không thể parse XML plist: '+e.message); }
+  }
+}
+
+/* ── BINARY PLIST PARSER ── */
+function parseBinaryPlist(bytes) {
+  const dv=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+  const len=bytes.length, to=len-32;
+  const ois=bytes[to+6], ors=bytes[to+7];
+  const nObj=ri64(dv,to+8), topObj=ri64(dv,to+16), otOff=ri64(dv,to+24);
+  const offs=[];
+  for(let i=0;i<nObj;i++) offs.push(riN(dv,otOff+i*ois,ois));
+  function rObj(idx){
+    const off=offs[idx],mk=bytes[off],hi=(mk&0xF0)>>4,lo=mk&0x0F;
+    if(mk===0x00)return null; if(mk===0x08)return false; if(mk===0x09)return true;
+    if(hi===0x1)return riN(dv,off+1,1<<lo);
+    if(hi===0x2)return lo===3?dv.getFloat64(off+1,false):dv.getFloat32(off+1,false);
+    if(mk===0x33)return new Date((dv.getFloat64(off+1,false)+978307200)*1000).toISOString();
+    if(hi===0x4){const[s]=ds(lo,off);return'[Data '+s+']';}
+    if(hi===0x5){const[s,e]=ds(lo,off);let r='';for(let i=0;i<s;i++)r+=String.fromCharCode(bytes[off+1+e+i]);return r;}
+    if(hi===0x6){const[s,e]=ds(lo,off);let r='';for(let i=0;i<s;i++)r+=String.fromCodePoint(dv.getUint16(off+1+e+i*2,false));return r;}
+    if(hi===0xA){const[s,e]=ds(lo,off);const a=[];for(let i=0;i<s;i++)a.push(rObj(riN(dv,off+1+e+i*ors,ors)));return a;}
+    if(hi===0xD){
+      const[s,e]=ds(lo,off);const o={};
+      for(let i=0;i<s;i++){const k=rObj(riN(dv,off+1+e+i*ors,ors));const v=rObj(riN(dv,off+1+e+(s+i)*ors,ors));o[k]=v;}
+      return o;
+    }
+    return null;
+  }
+  function ds(lo,off){if(lo!==0x0F)return[lo,0];const is=1<<(bytes[off+1]&0x0F);return[riN(dv,off+2,is),1+is];}
+  return rObj(topObj);
+}
+function riN(dv,off,n){let v=0;for(let i=0;i<n;i++)v=v*256+dv.getUint8(off+i);return v;}
+function ri64(dv,off){return dv.getUint32(off,false)*0x100000000+dv.getUint32(off+4,false);}
+
+/* ── XML PLIST PARSER ── */
+function parseXMLPlist(text){const doc=new DOMParser().parseFromString(text,'application/xml');const root=doc.querySelector('plist > dict');return root?parseDict(root):{};}
+function parseDict(node){const o={},c=[...node.children];for(let i=0;i<c.length;i+=2)if(c[i].tagName==='key'&&c[i+1])o[c[i].textContent]=parseNode(c[i+1]);return o;}
+function parseNode(n){switch(n.tagName){case'string':return n.textContent;case'integer':return parseInt(n.textContent,10);case'real':return parseFloat(n.textContent);case'true':return true;case'false':return false;case'dict':return parseDict(n);case'array':return[...n.children].map(parseNode);default:return n.textContent;}}
+
+/* ── UI HELPERS ── */
+function set(id,val){document.getElementById(id).textContent=val;}
+function showProgress(on){document.getElementById('progressContainer').style.display=on?'block':'none';if(!on)setProgress(0);}
+function setProgress(v){document.getElementById('progressBar').style.width=v+'%';}
+function showResult(on){document.getElementById('result').style.display=on?'block':'none';}
+function showError(msg){const eb=document.getElementById('errorBox');eb.textContent=msg;eb.style.display=msg?'block':'none';}
+
+let toastTimer = null;
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+function copyVal(id){
+  navigator.clipboard.writeText(document.getElementById(id).textContent).then(()=>{
+    showToast('✓ Đã sao chép');
+  }).catch(()=>{
+    showToast('⚠ Không thể sao chép');
+  });
+}
+</script>
 </body>
 </html>
