@@ -1,337 +1,1006 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport"
-    content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-  <title>NES Emulator</title>
-  <script src="https://cdn.jsdelivr.net/npm/jsnes@1.2.1/dist/jsnes.js"></script>
-  <style>
-    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;}
-    :root{--text:#eef3ff;--muted:#9ba9ca;--border:#3b4c73;}
-    html,body{overscroll-behavior:none;}
-    body{margin:0;width:100%;height:100vh;height:100dvh;overflow:hidden;color:var(--text);font-family:Arial,Helvetica,sans-serif;background:radial-gradient(circle at top,#293965 0%,#11192f 44%,#070b15 100%);touch-action:none;}
-    .app{position:relative;width:min(100%,760px);height:100vh;height:100dvh;margin:auto;padding:12px 14px 20px;display:flex;flex-direction:column;gap:10px;}
-    .header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none;}
-    .brand{display:flex;align-items:center;gap:10px;min-width:0;font-size:clamp(14px,3vw,18px);font-weight:800;letter-spacing:.5px;}
-    .brand-icon{display:grid;place-items:center;width:clamp(34px,7vw,40px);height:clamp(23px,5vw,27px);flex:none;border:2px solid #fff;border-radius:8px;background:linear-gradient(145deg,#ff6578,#bc2447);box-shadow:0 4px 10px rgba(0,0,0,.3);font-size:clamp(10px,2vw,12px);}
-    .brand-name,.status{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-    .status{max-width:52%;color:var(--muted);font-size:clamp(10px,2vw,12px);text-align:right;}
-    .screen-box{position:relative;width:100%;min-height:0;max-height:42vh;flex:1 1 auto;overflow:hidden;border:5px solid #394866;border-radius:16px;background:#000;aspect-ratio:4 / 3;box-shadow:0 15px 35px rgba(0,0,0,.4),inset 0 0 0 2px rgba(255,255,255,.05);}
-    canvas{display:block;width:100%;height:100%;background:#000;image-rendering:pixelated;image-rendering:crisp-edges;}
-    .screen-message{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;background:radial-gradient(circle,rgba(35,49,84,.92),rgba(5,8,16,.97));}
-    .screen-message strong{font-size:clamp(16px,4vw,20px)}
-    .screen-message span{color:#b0bddc;font-size:clamp(11px,2.5vw,13px);line-height:1.5;}
-    .top-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;flex:none;}
-    button{min-height:clamp(38px,8vh,46px);padding:0 8px;border:1px solid var(--border);border-radius:12px;color:var(--text);background:linear-gradient(145deg,#293756,#151d31);box-shadow:0 4px 0 #080c16,0 7px 14px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.12);font:inherit;font-size:clamp(11px,2.5vw,14px);font-weight:700;cursor:pointer;white-space:nowrap;touch-action:none;}
-    button:active,.control.pressed,.middle.pressed{transform:translateY(3px) scale(.98);box-shadow:0 1px 0 #080c16,inset 0 2px 8px rgba(0,0,0,.42);filter:brightness(.88);}
-    .controls{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:0;flex:1 1 auto;padding:4px 2px 0;}
-    .dpad{position:relative;width:clamp(135px,29vw,150px);height:clamp(135px,29vw,150px);flex:none;filter:drop-shadow(0 10px 12px rgba(0,0,0,.34));touch-action:none;}
-    .control{position:absolute;display:grid;place-items:center;border:2px solid #566783;color:#fff;background:linear-gradient(145deg,#465875,#202b42);box-shadow:0 5px 0 #0a0f1d,0 8px 14px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.16);font-weight:900;cursor:pointer;touch-action:none;}
-    .dpad .control{z-index:2;width:38%;height:38%;min-height:0;padding:0;border:2px solid #6f82a6;border-radius:11px;background:linear-gradient(145deg,#4e6387,#293954 46%,#18243b);box-shadow:0 5px 0 #070d19,0 9px 15px rgba(0,0,0,.34),inset 0 2px 1px rgba(255,255,255,.2),inset 0 -3px 5px rgba(0,0,0,.25);pointer-events:none;}
-    .dpad .up{top:0;left:31%;border-radius:12px 12px 5px 5px}
-    .dpad .down{bottom:0;left:31%;border-radius:5px 5px 12px 12px}
-    .dpad .left{top:31%;left:0;border-radius:12px 5px 5px 12px}
-    .dpad .right{top:31%;right:0;border-radius:5px 12px 12px 5px}
-    .dpad-center{position:absolute;z-index:3;top:31%;left:31%;width:38%;height:38%;border:2px solid #627695;border-radius:5px;pointer-events:none;background:radial-gradient(circle at 35% 28%,#526786,#34445f 42%,#1a263c);}
-    .dpad-arrow{width:48%;height:48%;fill:#f5f8ff;filter:drop-shadow(0 2px 1px rgba(0,0,0,.55));}
-    .dpad .control.pressed{z-index:4;border-color:#a9c7ff;background:linear-gradient(145deg,#293b59,#172238);box-shadow:0 2px 0 #070d19,inset 0 3px 8px rgba(0,0,0,.48),0 0 12px rgba(112,164,255,.3);}
-    .right-controls{display:flex;align-items:center;gap:clamp(10px,2.5vw,14px);flex:none;padding-right:2px;}
-    .round{position:relative;width:clamp(58px,14vw,68px);height:clamp(58px,14vw,68px);min-height:0;padding:0;border-radius:50%;font-size:clamp(17px,5vw,24px);background:linear-gradient(145deg,#ff7180,#bd2548);border-color:#ff9eaa;}
-    .round.b{margin-top:clamp(23px,5vw,31px);background:linear-gradient(145deg,#6e9bff,#375fd7);border-color:#a6bfff;}
-    .round::after{content:attr(data-label);position:absolute;top:calc(100% + 5px);left:50%;transform:translateX(-50%);color:#c7d2ed;font-size:clamp(9px,2.3vw,11px);font-weight:800;}
-    .middle-controls{display:flex;justify-content:center;gap:12px;flex:none;margin-top:4px;}
-    .middle{position:relative;min-width:clamp(70px,20vw,90px);min-height:clamp(32px,7vh,38px);padding:0 12px;border-radius:20px;color:#d5def5;font-size:clamp(11px,2.5vw,13px);}
-    .landscape-menu-button{display:none;position:fixed;z-index:20;top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));width:38px;min-height:38px;padding:0;border-radius:50%;font-size:18px;}
-    .game-modal{position:fixed;z-index:100;inset:0;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(2,5,13,.75);backdrop-filter:blur(7px);}
-    .game-modal.show{display:flex}
-    .game-modal-card{width:min(100%,455px);max-height:calc(100dvh - 36px);overflow:auto;border:1px solid rgba(142,172,240,.42);border-radius:19px;background:linear-gradient(145deg,#26385f,#111a2e);}
-    .game-modal-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:17px;border-bottom:1px solid rgba(153,183,245,.2);}
-    .game-modal-header strong{font-size:16px}
-    .game-modal-header span{display:block;margin-top:5px;color:#aab9d8;font-size:11px;}
-    .close-game-modal{width:36px;min-height:36px;padding:0;border-radius:50%;font-size:17px;}
-    .game-list{display:flex;flex-direction:column;gap:10px;padding:14px;}
-    .game-item{display:flex;align-items:center;gap:13px;width:100%;min-height:70px;padding:10px 12px;border:1px solid rgba(143,178,248,.3);border-radius:13px;color:#eff4ff;text-align:left;background:linear-gradient(145deg,#334b78,#1a2742);}
-    .local-game{background:linear-gradient(145deg,#576183,#2b3450)}
-    .game-icon,.game-cover{width:43px;height:43px;flex:none;border-radius:11px;}
-    .game-icon{display:grid;place-items:center;background:rgba(8,14,29,.42);font-size:23px;}
-    .game-cover{object-fit:cover;border:1px solid rgba(255,255,255,.18);background:#0b1222;}
-    .game-info{min-width:0}
-    .game-info strong,.game-info small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-    .game-info strong{font-size:14px}
-    .game-info small{margin-top:5px;color:#b5c4e1;font-size:11px;}
-    .game-ready{color:#8ff3b7!important}
-    @media (orientation:landscape) and (max-height:600px){
-      .app{width:100%;max-width:none;height:100dvh;padding:max(8px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));display:grid;grid-template-columns:minmax(105px,23vw) minmax(210px,4fr) minmax(105px,23vw);grid-template-rows:minmax(0,1fr) auto;align-items:center;column-gap:clamp(10px,3vw,32px);}
-      .header,.top-actions{display:none}
-      .landscape-menu-button{display:grid;place-items:center}
-      .screen-box{grid-column:2;grid-row:1;width:100%;height:auto;max-width:min(66vw,calc((100dvh - 65px) * 4 / 3));max-height:calc(100dvh - 65px);margin:auto;border-width:4px;}
-      .controls{display:contents}
-      .dpad{grid-column:1;grid-row:1;justify-self:center;width:clamp(105px,20vw,160px);height:clamp(105px,20vw,160px);transform:translateY(clamp(44px,10vh,62px));}
-      .right-controls{grid-column:3;grid-row:1;justify-self:center;gap:clamp(7px,1.8vw,15px);transform:translateY(clamp(44px,10vh,62px));}
-      .round{width:clamp(55px,11vw,82px);height:clamp(55px,11vw,82px);}
-      .middle-controls{grid-column:2;grid-row:2;margin:0;transform:translateY(8px);}
-      .middle{min-width:68px;min-height:30px;}
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trình đọc thông tin IPA</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  body {
+    font-family: 'Inter', sans-serif;
+    background: #f7f9fc;
+    margin: 0; padding: 0;
+    color: #1d1d1f;
+  }
+  header {
+    background: linear-gradient(135deg, #007aff, #3b82f6);
+    color: white;
+    text-align: center;
+    padding: 18px;
+    font-size: 1.3rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+  header img { width: 28px; height: 28px; border-radius: 6px; }
+  main {
+    max-width: 720px;
+    margin: 30px auto;
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.05);
+  }
+  .drop-zone {
+    width: 100%;
+    padding: 28px 16px;
+    border: 2px dashed #cbd5e1;
+    border-radius: 10px;
+    background: #f8fafc;
+    cursor: pointer;
+    text-align: center;
+    transition: border-color 0.2s, background 0.2s;
+    position: relative;
+    box-sizing: border-box;
+  }
+  .drop-zone:hover, .drop-zone.dragging { border-color: #007aff; background: #eff6ff; }
+  .drop-zone input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+  .drop-zone-icon { font-size: 2rem; margin-bottom: 8px; }
+  .drop-zone-text { font-size: 0.95rem; color: #64748b; }
+  .drop-zone-text b { color: #007aff; }
+
+  .url-box {
+    display: flex;
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .url-input-wrap {
+    position: relative;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+  }
+  .url-input {
+    width: 100%;
+    padding: 11px 36px 11px 14px;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 10px;
+    font-size: 0.92rem;
+    font-family: 'Inter', sans-serif;
+    outline: none;
+    transition: border-color 0.2s;
+    box-sizing: border-box;
+  }
+  .url-input:focus { border-color: #007aff; }
+  .clear-url-btn {
+    position: absolute;
+    right: 8px;
+    width: 22px;
+    height: 22px;
+    border: none;
+    border-radius: 99px;
+    background: #e2e8f0;
+    color: #475569;
+    font-size: 0.85rem;
+    line-height: 1;
+    cursor: pointer;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    transition: background 0.15s, color 0.15s;
+  }
+  .clear-url-btn:hover { background: #cbd5e1; color: #111827; }
+  .clear-url-btn.show { display: inline-flex; }
+  .url-btn {
+    background: #007aff;
+    color: white;
+    border: none;
+    border-radius: 10px;
+    padding: 0 18px;
+    font-size: 0.92rem;
+    font-weight: 600;
+    font-family: 'Inter', sans-serif;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s;
+  }
+  .url-btn:hover { background: #0062cc; }
+  .url-btn:disabled { background: #94a3b8; cursor: not-allowed; }
+  .url-hint {
+    font-size: 0.78rem;
+    color: #64748b;
+    margin-top: 6px;
+  }
+
+  .progress-container { width: 100%; background: #e5e7eb; border-radius: 8px; height: 8px; margin-top: 12px; overflow: hidden; display: none; }
+  .progress-bar { width: 0%; height: 8px; background: linear-gradient(90deg, #60a5fa, #2563eb); transition: width 0.4s ease; }
+
+  .result {
+    margin-top: 22px;
+    background: #f9fafb;
+    border-radius: 10px;
+    border: 1px solid #e2e8f0;
+    overflow: hidden;
+    display: none;
+    animation: fadeIn 0.3s ease;
+  }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+
+  .result-row { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-bottom: 1px solid #f1f5f9; }
+  .result-row:last-child { border-bottom: none; }
+  .result-icon { width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; flex-shrink: 0; }
+  .icon-blue   { background: #dbeafe; }
+  .icon-green  { background: #dcfce7; }
+  .icon-purple { background: #ede9fe; }
+  .icon-orange { background: #ffedd5; }
+  .icon-pink   { background: #fce7f3; }
+  .icon-teal   { background: #ccfbf1; }
+  .icon-indigo { background: #e0e7ff; }
+  .result-label { font-size: 0.78rem; color: #007aff; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 3px; }
+  .result-value { font-size: 0.97rem; font-weight: 600; color: #111827; word-break: break-all; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .copy-btn { background: none; border: none; cursor: pointer; color: #9ca3af; padding: 2px 5px; border-radius: 4px; font-size: 0.75rem; transition: color 0.15s, background 0.15s; flex-shrink: 0; }
+  .copy-btn:hover { color: #007aff; background: #eff6ff; }
+
+  .btn-appstore {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: #007aff;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    font-family: 'Inter', sans-serif;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background 0.15s, transform 0.1s;
+    flex-shrink: 0;
+  }
+  .btn-appstore:hover { background: #0062cc; transform: translateY(-1px); }
+  .btn-appstore:active { transform: translateY(0); }
+  .btn-appstore svg { width: 13px; height: 13px; }
+
+  .badge-notfound { font-size: 0.75rem; font-weight: 500; color: #92400e; background: #fef3c7; border-radius: 6px; padding: 2px 8px; }
+
+  .error-box { display: none; margin-top: 16px; background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; padding: 14px 18px; color: #dc2626; font-size: 0.9rem; }
+
+  .toast { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(14px); background: #111827; color: #fff; padding: 10px 22px; border-radius: 99px; font-size: 0.85rem; font-weight: 500; opacity: 0; pointer-events: none; transition: all 0.25s; white-space: nowrap; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  footer { text-align: center; color: #777; margin: 20px 0; font-size: 0.9rem; }
+  footer a { display: inline-block; margin-bottom: 5px; color: #007aff; text-decoration: none; font-weight: 600; }
+  footer a:hover { text-decoration: underline; }
+
+  /* ── Mã phiên bản: nút mở rộng + danh sách ── */
+  .expand-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: #eff6ff;
+    color: #007aff;
+    border: none;
+    border-radius: 6px;
+    padding: 3px 9px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    font-family: 'Inter', sans-serif;
+    cursor: pointer;
+    transition: background 0.15s;
+    flex-shrink: 0;
+  }
+  .expand-btn:hover { background: #dbeafe; }
+  .expand-btn svg { width: 11px; height: 11px; transition: transform 0.2s; }
+  .expand-btn.open svg { transform: rotate(180deg); }
+
+  /* Container scroll — padding chuyển xuống con để action bar dính sát top */
+  .verlist {
+    display: none;
+    margin-top: 8px;
+    max-height: 240px;
+    overflow-y: auto;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 0;
+    font-size: 0.85rem;
+    font-family: 'SF Mono', Menlo, Consolas, monospace;
+    color: #334155;
+    line-height: 1.7;
+    animation: fadeIn 0.2s ease;
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 #f1f5f9;
+  }
+  .verlist.show { display: block; }
+
+  .verlist::-webkit-scrollbar { width: 8px; }
+  .verlist::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 4px; }
+  .verlist::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 4px;
+    border: 1.5px solid #f1f5f9;
+  }
+  .verlist::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+  /* Thanh hành động — sticky top, luôn thấy khi cuộn */
+  .verlist-actions {
+    display: none;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    gap: 6px;
+    padding: 8px 10px;
+    background: #fff;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .verlist-actions.show { display: flex; }
+
+  .ver-action-btn {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    background: #eff6ff;
+    color: #007aff;
+    border: none;
+    border-radius: 6px;
+    padding: 6px 8px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    font-family: 'Inter', sans-serif;
+    cursor: pointer;
+    transition: background 0.15s;
+    white-space: nowrap;
+  }
+  .ver-action-btn:hover { background: #dbeafe; }
+  .ver-action-btn:active { background: #bfdbfe; }
+
+  .verlist-items { padding: 4px 12px 6px; }
+
+  .verlist .veritem {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 2px 0;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .verlist .veritem:last-child { border-bottom: none; }
+  .verlist .veritem.latest { color: #007aff; font-weight: 700; }
+  .verlist .veritem .tag { color: #94a3b8; font-size: 0.72rem; font-family: 'Inter', sans-serif; }
+  .verlist .veritem.latest .tag { color: #007aff; }
+</style>
 </head>
-
 <body>
-  <div class="app">
-    <div class="header">
-      <div class="brand"><div class="brand-icon">NES</div><span class="brand-name" id="gameTitle">SUPER MARIO BROS</span></div>
-      <div class="status" id="status">Đang chuẩn bị...</div>
-    </div>
-    <div class="screen-box">
-      <canvas id="screen" width="256" height="240"></canvas>
-      <div class="screen-message" id="screenMessage"><strong>Đang tải Super Mario Bros</strong><span>Vui lòng chờ trong giây lát...</span></div>
-    </div>
-    <div class="top-actions"><button id="pauseButton">Tạm dừng</button><button id="soundButton">Âm thanh: Bật</button><button id="gameButton">Game khác</button></div>
-    <div class="controls">
-      <div class="dpad">
-        <button class="control up" data-key="UP" aria-label="Lên"><svg class="dpad-arrow" viewBox="0 0 24 24"><path d="M12 4L4.5 12H9v8h6v-8h4.5L12 4z"/></svg></button>
-        <button class="control down" data-key="DOWN" aria-label="Xuống"><svg class="dpad-arrow" viewBox="0 0 24 24"><path d="M12 20l7.5-8H15V4H9v8H4.5l7.5 8z"/></svg></button>
-        <button class="control left" data-key="LEFT" aria-label="Trái"><svg class="dpad-arrow" viewBox="0 0 24 24"><path d="M4 12l8-7.5V9h8v6h-8v4.5L4 12z"/></svg></button>
-        <button class="control right" data-key="RIGHT" aria-label="Phải"><svg class="dpad-arrow" viewBox="0 0 24 24"><path d="M20 12l-8 7.5V15H4V9h8V4.5l8 7.5z"/></svg></button>
-        <div class="dpad-center"></div>
-      </div>
-      <div class="right-controls"><button class="control round b" data-key="B" data-label="B">B</button><button class="control round a" data-key="A" data-label="A">A</button></div>
-    </div>
-    <div class="middle-controls"><button class="middle" data-key="SELECT">SELECT</button><button class="middle" data-key="START">START</button></div>
-  </div>
-  <button id="landscapeMenuButton" class="landscape-menu-button" aria-label="Mở menu game">☰</button>
-  <input type="file" id="fileInput" accept=".nes" hidden>
-  <div class="game-modal" id="gameModal">
-    <div class="game-modal-card">
-      <div class="game-modal-header"><div><strong>GAME KHÁC</strong><span>Mở ROM từ máy hoặc chọn game có sẵn</span></div><button id="closeGameModal" class="close-game-modal">✕</button></div>
-      <div class="game-list">
-        <button class="game-item local-game" id="openFileButton"><span class="game-icon">📁</span><span class="game-info"><strong>Mở file .nes từ máy</strong><small>Chọn ROM NES trong điện thoại hoặc máy tính</small></span></button>
-        <button class="game-item" id="adventureButton"><img class="game-cover" src="https://raw.githubusercontent.com/nhut990/files/refs/heads/main/hinh/Adventure%20Island.jpg" alt="Adventure Island"><span class="game-info"><strong>Adventure Island</strong><small id="adventureStatus">Đang tải sẵn game...</small></span></button>
-        <button class="game-item" id="contra2Button"><img class="game-cover" src="https://raw.githubusercontent.com/nhut990/files/refs/heads/main/hinh/Contra2.jpg" alt="Contra 2"><span class="game-info"><strong>Contra 2</strong><small id="contra2Status">Đang tải sẵn game...</small></span></button>
-        <button class="game-item" id="chessButton"><img class="game-cover" src="https://raw.githubusercontent.com/nhut990/files/refs/heads/main/hinh/Chinese%20Chess.jpg" alt="Chinese Chess"><span class="game-info"><strong>Zhong Guo Xiang Qi (Chinese Chess)</strong><small id="chessStatus">Đang tải sẵn game...</small></span></button>
-      </div>
-    </div>
+
+<header>
+  <img src="https://github.com/nhut990/files/releases/download/V2.0-icon/IMG_5906.png" alt="icon">
+  Trình đọc thông tin IPA
+</header>
+
+<main>
+  <div class="drop-zone" id="drop-zone">
+    <input type="file" id="ipaFile" accept=".ipa">
+    <div class="drop-zone-icon">📦</div>
+    <div class="drop-zone-text">Kéo thả file IPA vào đây hoặc <b>nhấn để chọn</b></div>
   </div>
 
-  <script>
-    const GAMES = {
-      mario:{name:"Super Mario Bros",url:"https://raw.githubusercontent.com/nhut990/files/main/hinh/SuperMarioBros.nes"},
-      adventure:{name:"Adventure Island",url:"https://raw.githubusercontent.com/nhut990/files/main/music/Adventure%20Island%20(USA).nes"},
-      contra2:{name:"Contra 2",url:"https://raw.githubusercontent.com/nhut990/files/main/music/Contra%202.nes"},
-      chess:{name:"Zhong Guo Xiang Qi (Chinese Chess)",url:"https://raw.githubusercontent.com/nhut990/files/main/music/Zhong%20Guo%20Xiang%20Qi%20(Chinese%20Chess).nes"}
-    };
+  <div class="url-box">
+    <div class="url-input-wrap">
+      <input type="url" class="url-input" id="ipaUrl" placeholder="Dán link trực tiếp tới file .ipa (chỉ đọc mục lục & plist, không tải nguyên file)...">
+      <button type="button" class="clear-url-btn" id="btnClearUrl" title="Xóa link" onclick="clearUrlInput()">×</button>
+    </div>
+    <button class="url-btn" id="btnFetchUrl" onclick="processIPAUrl()">Đọc link</button>
+  </div>
+  <div class="url-hint">Chỉ hỗ trợ link file .IPA Direct link (download trực tiếp)</div>
 
-    const NES_SAMPLE_RATE=44100,NES_FPS=60.0988,AUDIO_BUFFER_FRAMES=32768,AUDIO_PREROLL_FRAMES=4096;
-    const audioLeft=new Float32Array(AUDIO_BUFFER_FRAMES),audioRight=new Float32Array(AUDIO_BUFFER_FRAMES);
-    let audioReadIndex=0,audioWriteIndex=0,audioFrameCount=0,audioPrimed=false,resampleFraction=0,audioContext=null,audioNode=null,soundEnabled=true;
-    const canvas=document.getElementById("screen"),ctx=canvas.getContext("2d",{alpha:false}),imageData=ctx.createImageData(256,240),pixels=imageData.data;
-    const status=document.getElementById("status"),gameTitle=document.getElementById("gameTitle"),screenMessage=document.getElementById("screenMessage");
-    const pauseButton=document.getElementById("pauseButton"),soundButton=document.getElementById("soundButton"),gameButton=document.getElementById("gameButton");
-    const landscapeMenuButton=document.getElementById("landscapeMenuButton"),gameModal=document.getElementById("gameModal"),closeGameModal=document.getElementById("closeGameModal");
-    const openFileButton=document.getElementById("openFileButton"),fileInput=document.getElementById("fileInput");
-    const preloadStatus={adventure:document.getElementById("adventureStatus"),contra2:document.getElementById("contra2Status"),chess:document.getElementById("chessStatus")};
+  <div class="progress-container" id="progressContainer">
+    <div class="progress-bar" id="progressBar"></div>
+  </div>
 
-    const keys={
-      UP:jsnes.Controller.BUTTON_UP,DOWN:jsnes.Controller.BUTTON_DOWN,LEFT:jsnes.Controller.BUTTON_LEFT,RIGHT:jsnes.Controller.BUTTON_RIGHT,
-      A:jsnes.Controller.BUTTON_A,B:jsnes.Controller.BUTTON_B,SELECT:jsnes.Controller.BUTTON_SELECT,START:jsnes.Controller.BUTTON_START
-    };
+  <div class="error-box" id="errorBox"></div>
 
-    let nes=null,gameLoaded=false,paused=false,loadToken=0,gameClock=0,frameAccumulator=0;
-    const romCache={},romPromises={};
-    const activeSources={};
-    Object.keys(keys).forEach(key=>activeSources[key]=new Set());
+  <div class="result" id="result">
+    <div class="result-row">
+      <div class="result-icon icon-blue">📁</div>
+      <div style="flex:1;min-width:0">
+        <div class="result-label">Tên file</div>
+        <div class="result-value"><span id="val-filename">—</span></div>
+      </div>
+    </div>
+    <div class="result-row">
+      <div class="result-icon icon-purple">🆔</div>
+      <div style="flex:1;min-width:0">
+        <div class="result-label">Bundle ID</div>
+        <div class="result-value">
+          <span id="val-bundle">—</span>
+          <button class="copy-btn" onclick="copyVal('val-bundle')">📋</button>
+        </div>
+      </div>
+    </div>
+    <div class="result-row">
+      <div class="result-icon icon-green">🏷️</div>
+      <div style="flex:1;min-width:0">
+        <div class="result-label">Tên ứng dụng</div>
+        <div class="result-value">
+          <span id="val-appname">—</span>
+          <button class="copy-btn" onclick="copyVal('val-appname')">📋</button>
+        </div>
+      </div>
+    </div>
+    <div class="result-row">
+      <div class="result-icon icon-orange">🔢</div>
+      <div style="flex:1;min-width:0">
+        <div class="result-label">Phiên bản</div>
+        <div class="result-value">
+          <span id="val-version">—</span>
+          <button class="copy-btn" onclick="copyVal('val-version')">📋</button>
+        </div>
+      </div>
+    </div>
+    <div class="result-row">
+      <div class="result-icon icon-pink">📱</div>
+      <div style="flex:1;min-width:0">
+        <div class="result-label">iOS tối thiểu</div>
+        <div class="result-value">
+          <span id="val-ios">—</span>
+          <button class="copy-btn" onclick="copyVal('val-ios')">📋</button>
+        </div>
+        <div style="font-size:0.75rem;color:#94a3b8;margin-top:3px;">Yêu cầu iOS <span id="val-ios-note">—</span> trở lên để cài đặt</div>
+      </div>
+    </div>
+    <div class="result-row">
+      <div class="result-icon icon-blue">👤</div>
+      <div style="flex:1;min-width:0">
+        <div class="result-label">Nhà phát triển</div>
+        <div class="result-value">
+          <span id="val-developer">—</span>
+          <button class="copy-btn" onclick="copyVal('val-developer')">📋</button>
+        </div>
+      </div>
+    </div>
+    <div class="result-row">
+      <div class="result-icon icon-indigo">🍎</div>
+      <div style="flex:1;min-width:0">
+        <div class="result-label">Apple ID (Tài khoản tải)</div>
+        <div class="result-value">
+          <span id="val-appleid">—</span>
+          <button class="copy-btn" id="btn-copy-appleid" onclick="copyVal('val-appleid')" style="display:none">📋</button>
+        </div>
+      </div>
+    </div>
+    <div class="result-row">
+      <div class="result-icon icon-teal">🛒</div>
+      <div style="flex:1;min-width:0">
+        <div class="result-label">Item ID (App Store)</div>
+        <div class="result-value">
+          <span id="val-itemid">—</span>
+          <button class="copy-btn" id="btn-copy-itemid" onclick="copyVal('val-itemid')" style="display:none">📋</button>
+          <a class="btn-appstore" id="btn-appstore" href="#" target="_blank" style="display:none">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
+            </svg>
+            App Store
+          </a>
+        </div>
+      </div>
+    </div>
+    <div class="result-row">
+      <div class="result-icon icon-purple">🔖</div>
+      <div style="flex:1;min-width:0">
+        <div class="result-label">Mã phiên bản (Version ID)</div>
+        <div class="result-value">
+          <span id="val-verid">—</span>
+          <button class="copy-btn" id="btn-copy-verid" onclick="copyVal('val-verid')" style="display:none">📋</button>
+          <button class="expand-btn" id="btn-toggle-verlist" onclick="toggleVerList()" style="display:none">
+            <span id="verlist-count"></span>
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="3" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+            </svg>
+          </button>
+        </div>
+        <div class="verlist" id="verlist">
+          <div class="verlist-actions" id="verlistActions">
+            <button class="ver-action-btn" onclick="copyAllVers()" title="Copy toàn bộ Version ID, mỗi dòng 1 mã">📋 Copy tất cả</button>
+            <button class="ver-action-btn" onclick="downloadAllVers()" title="Tải file .txt chứa toàn bộ Version ID">⬇️ Tải .txt</button>
+          </div>
+          <div class="verlist-items" id="verlistItems"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
 
-    function showMessage(title,text){screenMessage.style.display="flex";screenMessage.innerHTML="";const s=document.createElement("strong");s.textContent=title;const sp=document.createElement("span");sp.textContent=text;screenMessage.append(s,sp);}
-    function hideMessage(){screenMessage.style.display="none";}
-    function clearAudioBuffer(){audioReadIndex=0;audioWriteIndex=0;audioFrameCount=0;audioPrimed=false;resampleFraction=0;}
-    function writeAudioFrame(left,right){if(!soundEnabled||audioFrameCount>=AUDIO_BUFFER_FRAMES)return;audioLeft[audioWriteIndex]=left;audioRight[audioWriteIndex]=right;audioWriteIndex=(audioWriteIndex+1)%AUDIO_BUFFER_FRAMES;audioFrameCount++;}
-    function discardAudioFrames(count){const a=Math.min(count,audioFrameCount);audioReadIndex=(audioReadIndex+a)%AUDIO_BUFFER_FRAMES;audioFrameCount-=a;}
+<footer>
+  <a href="https://nhut990.github.io" target="_blank">Trang chủ</a><br>
+  © 2025 — IPA Info Reader
+</footer>
 
-    async function ensureAudio(){
-      const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;
-      if(!audioContext){
-        audioContext=new AC();
-        audioNode=audioContext.createScriptProcessor(2048,0,2);
-        audioNode.onaudioprocess=function(e){
-          const L=e.outputBuffer.getChannelData(0),R=e.outputBuffer.getChannelData(1);
-          if(!soundEnabled||audioContext.state!=="running"){L.fill(0);R.fill(0);return;}
-          if(!audioPrimed){if(audioFrameCount>=AUDIO_PREROLL_FRAMES)audioPrimed=true;else{L.fill(0);R.fill(0);return;}}
-          const ratio=NES_SAMPLE_RATE/audioContext.sampleRate;
-          for(let i=0;i<L.length;i++){
-            if(audioFrameCount<2){L[i]=R[i]=0;audioPrimed=false;continue;}
-            const idxA=audioReadIndex,idxB=(audioReadIndex+1)%AUDIO_BUFFER_FRAMES;
-            L[i]=audioLeft[idxA]+(audioLeft[idxB]-audioLeft[idxA])*resampleFraction;
-            R[i]=audioRight[idxA]+(audioRight[idxB]-audioRight[idxA])*resampleFraction;
-            resampleFraction+=ratio;const d=Math.floor(resampleFraction);
-            if(d>0){discardAudioFrames(d);resampleFraction-=d;}
-          }
-        };
-        audioNode.connect(audioContext.destination);
-      }
-      try{if(audioContext.state!=="running"){clearAudioBuffer();await audioContext.resume();clearAudioBuffer();}return true;}
-      catch(e){console.warn("Audio lỗi:",e);return false;}
+<div class="toast" id="toast">✓ Đã sao chép</div>
+
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/plist@3.0.6/dist/plist.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bplist-parser@0.3.2/dist/bplist-parser.min.js"></script>
+
+<script>
+const WORKER_PROXY = "https://ios.nhut990.workers.dev/?url=";
+
+// ── State cho danh sách version (dùng cho Copy tất cả / Tải .txt) ──
+let _currentVerList  = [];
+let _currentFileName = '';
+let _currentAppName  = '';
+let _currentBundleId = '';
+let _toastTimeout    = null;
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  if (_toastTimeout) clearTimeout(_toastTimeout);
+  _toastTimeout = setTimeout(() => {
+    t.classList.remove('show');
+    t.textContent = '✓ Đã sao chép';
+  }, 1800);
+}
+
+const dropZone     = document.getElementById('drop-zone');
+const fileInput    = document.getElementById('ipaFile');
+const urlInput     = document.getElementById('ipaUrl');
+const btnUrl       = document.getElementById('btnFetchUrl');
+const btnClearUrl  = document.getElementById('btnClearUrl');
+
+function toggleClearUrlBtn() {
+  btnClearUrl.classList.toggle('show', urlInput.value.length > 0);
+}
+
+function clearUrlInput() {
+  urlInput.value = '';
+  toggleClearUrlBtn();
+  urlInput.focus();
+}
+
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragging'); });
+dropZone.addEventListener('dragleave', e => { if (!dropZone.contains(e.relatedTarget)) dropZone.classList.remove('dragging'); });
+dropZone.addEventListener('drop', e => {
+  e.preventDefault(); dropZone.classList.remove('dragging');
+  const f = e.dataTransfer.files[0];
+  if (f) processIPA(f);
+});
+fileInput.addEventListener('change', () => { if (fileInput.files[0]) processIPA(fileInput.files[0]); });
+urlInput.addEventListener('input', toggleClearUrlBtn);
+urlInput.addEventListener('keydown', e => { if (e.key === 'Enter') processIPAUrl(); });
+
+function extractAppleId(meta) {
+  if (!meta || typeof meta !== 'object') return null;
+  if (meta['apple-id']) return String(meta['apple-id']).trim();
+  if (meta['appleId']) return String(meta['appleId']).trim();
+  const dlInfo = meta['com.apple.iTunesStore.downloadInfo'];
+  if (dlInfo && typeof dlInfo === 'object') {
+    const accInfo = dlInfo['accountInfo'];
+    if (accInfo && typeof accInfo === 'object' && accInfo['AppleID']) {
+      return String(accInfo['AppleID']).trim();
+    }
+  }
+  return null;
+}
+
+function extractVersionIds(meta) {
+  if (!meta || typeof meta !== 'object') return { current: null, list: [] };
+  const cur = meta['softwareVersionExternalIdentifier'];
+  const current = (cur !== undefined && cur !== null) ? String(cur) : null;
+  let list = [];
+  const arr = meta['softwareVersionExternalIdentifiers'];
+  if (Array.isArray(arr)) list = arr.map(v => String(v));
+  return { current, list };
+}
+
+function toggleVerList() {
+  const el  = document.getElementById('verlist');
+  const btn = document.getElementById('btn-toggle-verlist');
+  const open = el.classList.toggle('show');
+  btn.classList.toggle('open', open);
+
+  if (open) {
+    // Đợi 1 frame vì khi display:none, getBoundingClientRect trả 0,0
+    requestAnimationFrame(() => {
+      const latest = el.querySelector('.veritem.latest');
+      if (!latest) return;
+      const listRect = el.getBoundingClientRect();
+      const itemRect = latest.getBoundingClientRect();
+      // Cuộn để item latest nằm giữa list (không ảnh hưởng scroll của page)
+      const offset = itemRect.top - listRect.top - (listRect.height - itemRect.height) / 2;
+      el.scrollTop += offset;
+    });
+  }
+}
+
+function copyAllVers() {
+  if (!_currentVerList.length) return;
+  const text = _currentVerList.join('\n');
+  navigator.clipboard.writeText(text).then(() => {
+    showToast(`✓ Đã copy ${_currentVerList.length} Version ID`);
+  }).catch(() => {
+    showToast('❌ Không thể copy (trình duyệt chặn clipboard)');
+  });
+}
+
+function downloadAllVers() {
+  if (!_currentVerList.length) return;
+
+  const now = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  const ts  = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`
+            + `_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+
+  const lines = [
+    `# Version IDs`,
+    `# App: ${_currentAppName || '(unknown)'}`,
+    ...(_currentBundleId ? [`# Bundle ID: ${_currentBundleId}`] : []),
+    ...(_currentFileName ? [`# File: ${_currentFileName}`] : []),
+    `# Tổng: ${_currentVerList.length}`,
+    `# Ngày tạo: ${now.toISOString()}`,
+    ``,
+    ..._currentVerList,
+  ];
+  const text = lines.join('\n');
+
+  const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+  const url  = URL.createObjectURL(blob);
+
+  const baseName = (_currentAppName || 'version_ids')
+    .normalize('NFC')
+    .replace(/[\/\\:*?"<>|]/g, '_')
+    .replace(/\s+/g, '_')
+    .slice(0, 50) || 'version_ids';
+
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${baseName}_version_ids_${ts}.txt`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast(`✓ Đã tải ${_currentVerList.length} Version ID`);
+}
+
+function renderResult(fileName, info, meta) {
+  let itemId = null;
+  if (meta && meta['itemId'] !== undefined && meta['itemId'] !== null) {
+    itemId = String(meta['itemId']);
+  }
+
+  const appleId = extractAppleId(meta);
+
+  set('val-filename', fileName);
+  set('val-bundle',   info['CFBundleIdentifier'] || '(không có)');
+  set('val-appname',  info['CFBundleDisplayName'] || info['CFBundleName'] || '(không có)');
+  set('val-version',  info['CFBundleShortVersionString'] || info['CFBundleVersion'] || '(không có)');
+  const iosVer = info['MinimumOSVersion'] || '';
+  set('val-ios',      iosVer || '(không có)');
+  set('val-ios-note', iosVer || '?');
+
+  // Nhà phát triển
+  set('val-developer', meta ? (meta['artistName'] || '(không có)') : '(không có)');
+
+  // Apple ID (từ iTunesMetadata.plist)
+  const appleIdEl      = document.getElementById('val-appleid');
+  const btnCopyAppleId = document.getElementById('btn-copy-appleid');
+  if (appleId) {
+    appleIdEl.textContent        = appleId;
+    btnCopyAppleId.style.display = '';
+  } else {
+    appleIdEl.innerHTML          = '<span class="badge-notfound">Không có (IPA ngoài App Store)</span>';
+    btnCopyAppleId.style.display = 'none';
+  }
+
+  // Item ID + nút App Store
+  const itemIdEl = document.getElementById('val-itemid');
+  const btnCopy  = document.getElementById('btn-copy-itemid');
+  const btnStore = document.getElementById('btn-appstore');
+
+  if (itemId) {
+    itemIdEl.textContent   = itemId;
+    btnCopy.style.display  = '';
+    btnStore.href          = `https://apps.apple.com/app/id${itemId}`;
+    btnStore.style.display = '';
+  } else {
+    itemIdEl.innerHTML     = '<span class="badge-notfound">Không có (IPA ngoài App Store)</span>';
+    btnCopy.style.display  = 'none';
+    btnStore.style.display = 'none';
+  }
+
+  // ── Mã phiên bản (softwareVersionExternalIdentifier[s]) ──
+  // Chỉ tin softwareVersionExternalIdentifier (singular) làm "hiện tại".
+  const { current: verCurrent, list: verList } = extractVersionIds(meta);
+  const verIdEl      = document.getElementById('val-verid');
+  const btnCopyVerId = document.getElementById('btn-copy-verid');
+  const btnToggleVer = document.getElementById('btn-toggle-verlist');
+  const verListEl    = document.getElementById('verlist');
+  const verListItems = document.getElementById('verlistItems');
+  const verActions   = document.getElementById('verlistActions');
+  const verListCount = document.getElementById('verlist-count');
+
+  // lưu state global cho copy/download
+  _currentVerList  = verList.slice();
+  _currentFileName = fileName;
+  _currentAppName  = info['CFBundleDisplayName'] || info['CFBundleName'] || '';
+  _currentBundleId = info['CFBundleIdentifier'] || '';
+
+  // reset state
+  verListEl.classList.remove('show');
+  btnToggleVer.classList.remove('open');
+  verListItems.innerHTML = '';
+  verActions.classList.remove('show');
+
+  const hasAuthoritative = verCurrent !== null;
+
+  if (hasAuthoritative) {
+    verIdEl.textContent = verCurrent;
+    btnCopyVerId.style.display = '';
+  } else if (verList.length > 0) {
+    verIdEl.innerHTML          = '<span class="badge-notfound">Không xác định (xem danh sách)</span>';
+    btnCopyVerId.style.display = 'none';
+  } else {
+    verIdEl.innerHTML          = '<span class="badge-notfound">Không có (IPA ngoài App Store)</span>';
+    btnCopyVerId.style.display = 'none';
+  }
+
+  if (verList.length > 0) {
+    verList.forEach((id, i) => {
+      const isLatest = hasAuthoritative && (id === verCurrent);
+      const div = document.createElement('div');
+      div.className = 'veritem' + (isLatest ? ' latest' : '');
+      const tag = isLatest ? '★ hiện tại' : `#${i + 1}`;
+      div.innerHTML = `<span>${id}</span><span class="tag">${tag}</span>`;
+      verListItems.appendChild(div);
+    });
+    verListCount.textContent = `Xem danh sách (${verList.length})`;
+    btnToggleVer.style.display = '';
+    verActions.classList.add('show');
+  } else {
+    btnToggleVer.style.display = 'none';
+  }
+}
+
+/* ── ĐỌC FILE IPA TRÊN MÁY ── */
+async function processIPA(file) {
+  showError('');
+  showResult(false);
+  showProgress(true);
+
+  let progress = 0;
+  const fake = setInterval(() => {
+    if (progress < 88) { progress += 8; setProgress(progress); }
+  }, 130);
+
+  try {
+    const buf   = await file.arrayBuffer();
+    const zip   = await JSZip.loadAsync(buf);
+    const files = Object.keys(zip.files);
+
+    // ── Info.plist ──
+    const infoPath = files.find(p => /^Payload\/[^/]+\.app\/Info\.plist$/i.test(p));
+    if (!infoPath) throw new Error('Không tìm thấy Info.plist trong gói IPA.');
+    const infoBytes = await zip.file(infoPath).async('uint8array');
+    const info = await parsePlist(infoBytes);
+
+    // ── iTunesMetadata.plist → itemId, appleId ──
+    let meta = null;
+    const metaPath = files.find(p => /^iTunesMetadata\.plist$/i.test(p));
+    if (metaPath) {
+      try {
+        const metaBytes = await zip.file(metaPath).async('uint8array');
+        meta = await parsePlist(metaBytes);
+      } catch (_) {}
     }
 
-    function validRom(b){return b.byteLength>=16&&new Uint8Array(b)[0]===0x4e&&new Uint8Array(b)[1]===0x45&&new Uint8Array(b)[2]===0x53&&new Uint8Array(b)[3]===0x1a;}
-    function toBinary(b){const u=new Uint8Array(b);let s="";for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));return s;}
-    function createNes(){clearAudioBuffer();nes=new jsnes.NES({sampleRate:NES_SAMPLE_RATE,preferredFrameRate:NES_FPS,onFrame(f){for(let i=0,p=0;i<f.length;i++,p+=4){const c=f[i];pixels[p]=c&255;pixels[p+1]=(c>>8)&255;pixels[p+2]=(c>>16)&255;pixels[p+3]=255;}ctx.putImageData(imageData,0,0);},onAudioSample(l,r){writeAudioFrame(l,r);}});}
-    function updateKeyVisual(k){const p=activeSources[k].size>0;document.querySelectorAll(`[data-key="${k}"]`).forEach(b=>b.classList.toggle("pressed",p));}
-    function setVirtualKey(key,sourceId,isDown){
-      if(!(key in keys))return;
-      const src=activeSources[key],wasPressed=src.size>0;
-      isDown?src.add(sourceId):src.delete(sourceId);
-      const isPressed=src.size>0;
-      if(!wasPressed&&isPressed){if(gameLoaded&&nes){ensureAudio();nes.buttonDown(1,keys[key]);}}
-      if(wasPressed&&!isPressed&&nes)nes.buttonUp(1,keys[key]);
-      updateKeyVisual(key);
+    renderResult(file.name, info, meta);
+
+    clearInterval(fake); setProgress(100);
+    setTimeout(() => { showProgress(false); showResult(true); }, 350);
+
+  } catch (err) {
+    clearInterval(fake); setProgress(0);
+    setTimeout(() => showProgress(false), 300);
+    showError('❌ Lỗi khi đọc IPA: ' + (err.message || err));
+  }
+}
+
+/* ── ĐỌC QUA LINK (CHỈ ĐỌC PHẦN MỤC LỤC & PLIST, KHÔNG TẢI NGUYÊN FILE) ── */
+async function processIPAUrl() {
+  const rawUrl = urlInput.value.trim();
+  if (!rawUrl) {
+    showError('❌ Vui lòng nhập link trực tiếp tới file .ipa.');
+    return;
+  }
+
+  showError('');
+  showResult(false);
+  showProgress(true);
+  setProgress(15);
+  btnUrl.disabled = true;
+
+  try {
+    const proxiedUrl = WORKER_PROXY + encodeURIComponent(rawUrl);
+
+    // 1. Lấy tổng dung lượng file bằng Range: bytes=0-0
+    const probeResp = await fetch(proxiedUrl, {
+      headers: { "Range": "bytes=0-0" }
+    });
+
+    if (probeResp.status !== 206) {
+      if (probeResp.body) await probeResp.body.cancel();
+      throw new Error(`Server trả về mã ${probeResp.status} (không hỗ trợ đọc từng phần HTTP Range).`);
     }
 
-    // ===================================================
-    // PHẦN ĐIỀU KHIỂN — DÙNG POINTER EVENTS (ĐÃ SỬA LỖI iOS)
-    // - pointerId ổn định suốt vòng đời, không bị recycle như touch.identifier
-    // - setPointerCapture đảm bảo pointerup/pointercancel luôn được deliver
-    // - Safety-net ở document bắt mọi pointerup/cancel/lostcapture bị lạc
-    // - D-pad dùng hit-test trên container để hỗ trợ bấm CHÉO (Up+Right)
-    // ===================================================
-    const activePointers = new Map(); // pointerId → {kind:'btn',key,sourceId} | {kind:'dpad',dir:{UP,DOWN,LEFT,RIGHT}}
-    const dpadState = { UP:false, DOWN:false, LEFT:false, RIGHT:false };
-    const dpadEl = document.querySelector('.dpad');
+    const totalSize = parseTotalSizeFromContentRange(probeResp.headers.get("Content-Range"));
+    if (probeResp.body) await probeResp.body.cancel();
 
-    function computeDpadDirections(clientX, clientY) {
-      const r = dpadEl.getBoundingClientRect();
-      const x = Math.max(0, Math.min(1, (clientX - r.left) / r.width));
-      const y = Math.max(0, Math.min(1, (clientY - r.top) / r.height));
-      const dx = x - 0.5, dy = y - 0.5;
-      const dead = 0.12; // vùng chết ở tâm
-      return {
-        UP:    dy < -dead,
-        DOWN:  dy >  dead,
-        LEFT:  dx < -dead,
-        RIGHT: dx >  dead
-      };
+    if (!totalSize || totalSize <= 22) {
+      throw new Error("Không xác định được dung lượng file từ Content-Range.");
     }
 
-    function recomputeDpadState() {
-      const combined = { UP:false, DOWN:false, LEFT:false, RIGHT:false };
-      for (const info of activePointers.values()) {
-        if (info.kind !== 'dpad') continue;
-        for (const k of ['UP','DOWN','LEFT','RIGHT']) {
-          if (info.dir[k]) combined[k] = true;
+    setProgress(28);
+
+    // 2. Đọc phần cuối file (~64KB) để tìm EOCD
+    const tailLen   = Math.min(totalSize, 65560);
+    const tailStart = totalSize - tailLen;
+    const tailEnd   = totalSize - 1;
+
+    const tailResp = await fetch(proxiedUrl, {
+      headers: { "Range": `bytes=${tailStart}-${tailEnd}` }
+    });
+
+    if (tailResp.status !== 206) {
+      if (tailResp.body) await tailResp.body.cancel();
+      throw new Error("Không đọc được phần cuối file theo dải byte.");
+    }
+
+    const tailBuf = new Uint8Array(await tailResp.arrayBuffer());
+    setProgress(48);
+
+    const eocd = findEOCD(tailBuf);
+    if (!eocd) {
+      throw new Error("Không tìm thấy mục lục ZIP ở cuối file.");
+    }
+
+    // 3. Đọc đúng đoạn Central Directory
+    const cdStart = eocd.cdOffset;
+    const cdEnd   = Math.min(totalSize - 1, cdStart + eocd.cdSize - 1);
+    const cdResp  = await fetch(proxiedUrl, {
+      headers: { "Range": `bytes=${cdStart}-${cdEnd}` }
+    });
+    if (cdResp.status !== 206) {
+      if (cdResp.body) await cdResp.body.cancel();
+      throw new Error("Không đọc được danh sách mục lục của file IPA.");
+    }
+
+    const cdBuf = new Uint8Array(await cdResp.arrayBuffer());
+    setProgress(70);
+
+    const entries = parseCentralDirectory(cdBuf);
+    const infoEntry = entries.find(e => /^Payload\/[^/]+\.app\/Info\.plist$/i.test(e.name));
+    if (!infoEntry) {
+      throw new Error("Không tìm thấy Info.plist trong gói IPA.");
+    }
+    const metaEntry = entries.find(e => /^iTunesMetadata\.plist$/i.test(e.name));
+
+    // 4. Chỉ tải và giải nén đúng file Info.plist (và iTunesMetadata.plist nếu có)
+    const infoBytes = await extractEntryByRange(proxiedUrl, infoEntry, totalSize);
+    const info = await parsePlist(infoBytes);
+    setProgress(90);
+
+    let meta = null;
+    if (metaEntry) {
+      try {
+        const metaBytes = await extractEntryByRange(proxiedUrl, metaEntry, totalSize);
+        meta = await parsePlist(metaBytes);
+      } catch (_) {}
+    }
+
+    let fileName = "remote.ipa";
+    try {
+      const seg = decodeURIComponent(new URL(rawUrl).pathname.split("/").pop() || "");
+      if (seg) fileName = seg;
+    } catch (_) {}
+
+    renderResult(fileName, info, meta);
+    setProgress(100);
+    setTimeout(() => { showProgress(false); showResult(true); }, 300);
+
+  } catch (err) {
+    setProgress(0);
+    setTimeout(() => showProgress(false), 300);
+    showError("❌ Lỗi khi đọc từ link: " + (err.message || err));
+  } finally {
+    btnUrl.disabled = false;
+  }
+}
+
+function parseTotalSizeFromContentRange(rangeHeader) {
+  if (!rangeHeader) return null;
+  const match = rangeHeader.match(/\/(\d+)$/);
+  return match ? Number(match[1]) : null;
+}
+
+function findEOCD(tailBuf) {
+  const dv = new DataView(tailBuf.buffer, tailBuf.byteOffset, tailBuf.byteLength);
+  const minPos = Math.max(0, tailBuf.length - 65557);
+  for (let i = tailBuf.length - 22; i >= minPos; i--) {
+    if (dv.getUint32(i, true) === 0x06054b50) {
+      const commentLen = dv.getUint16(i + 20, true);
+      if (i + 22 + commentLen <= tailBuf.length) {
+        const cdSize   = dv.getUint32(i + 12, true);
+        const cdOffset = dv.getUint32(i + 16, true);
+        if (cdSize !== 0xffffffff && cdOffset !== 0xffffffff) {
+          return { cdSize, cdOffset };
         }
       }
-      for (const k of ['UP','DOWN','LEFT','RIGHT']) {
-        if (combined[k] !== dpadState[k]) {
-          dpadState[k] = combined[k];
-          setVirtualKey(k, 'dpad', combined[k]);
-        }
-      }
     }
+  }
+  return null;
+}
 
-    // --- D-pad: xử lý trên CONTAINER để hit-test toạ độ (bấm chéo được) ---
-    dpadEl.addEventListener('pointerdown', e => {
-      if (e.pointerType === 'mouse' && e.button !== 0) return;
-      e.preventDefault();
-      const dir = computeDpadDirections(e.clientX, e.clientY);
-      activePointers.set(e.pointerId, { kind: 'dpad', dir });
-      try { dpadEl.setPointerCapture(e.pointerId); } catch {}
-      recomputeDpadState();
-    });
-    dpadEl.addEventListener('pointermove', e => {
-      const info = activePointers.get(e.pointerId);
-      if (!info || info.kind !== 'dpad') return;
-      e.preventDefault();
-      info.dir = computeDpadDirections(e.clientX, e.clientY);
-      recomputeDpadState();
-    });
+function parseCentralDirectory(cdBuf) {
+  const dv = new DataView(cdBuf.buffer, cdBuf.byteOffset, cdBuf.byteLength);
+  const entries = [];
+  let pos = 0;
 
-    // --- A / B / SELECT / START: pointer events riêng từng nút ---
-    document.querySelectorAll('[data-key]').forEach(btn => {
-      if (btn.closest('.dpad')) return; // D-pad do container xử lý
-      const key = btn.dataset.key;
-      btn.addEventListener('pointerdown', e => {
-        if (e.pointerType === 'mouse' && e.button !== 0) return;
-        e.preventDefault();
-        const sourceId = `ptr:${e.pointerId}`;
-        activePointers.set(e.pointerId, { kind: 'btn', key, sourceId });
-        try { btn.setPointerCapture(e.pointerId); } catch {}
-        setVirtualKey(key, sourceId, true);
-      });
-      btn.addEventListener('contextmenu', e => e.preventDefault());
-    });
+  while (pos + 46 <= cdBuf.length) {
+    if (dv.getUint32(pos, true) !== 0x02014b50) break;
 
-    // --- SAFETY NET: bắt mọi pointerup/cancel/lostcapture bị lạc ở document ---
-    function handlePointerEnd(e) {
-      const info = activePointers.get(e.pointerId);
-      if (!info) return;
-      activePointers.delete(e.pointerId);
-      if (info.kind === 'btn') {
-        setVirtualKey(info.key, info.sourceId, false);
-      } else if (info.kind === 'dpad') {
-        recomputeDpadState();
-      }
+    const compressionMethod = dv.getUint16(pos + 10, true);
+    const compressedSize    = dv.getUint32(pos + 20, true);
+    const fileNameLen       = dv.getUint16(pos + 28, true);
+    const extraFieldLen     = dv.getUint16(pos + 30, true);
+    const commentLen        = dv.getUint16(pos + 32, true);
+    const localHeaderOffset = dv.getUint32(pos + 42, true);
+
+    const name = new TextDecoder().decode(cdBuf.subarray(pos + 46, pos + 46 + fileNameLen));
+    entries.push({ name, compressionMethod, compressedSize, localHeaderOffset });
+
+    pos += 46 + fileNameLen + extraFieldLen + commentLen;
+  }
+  return entries;
+}
+
+async function extractEntryByRange(proxiedUrl, entry, totalSize) {
+  const headerStart = entry.localHeaderOffset;
+
+  // Buffer ước tính:
+  //   30 (local header) + fnLen (byte, phòng tên UTF-8 tới 3×length) +
+  //   extraLen tối đa 65535 + compressedSize
+  // Clamp với totalSize - 1 để không vượt EOF.
+  const approxEnd = Math.min(
+    totalSize - 1,
+    headerStart + 30 + entry.name.length * 3 + 65535 + entry.compressedSize - 1
+  );
+
+  const resp = await fetch(proxiedUrl, {
+    headers: { "Range": `bytes=${headerStart}-${approxEnd}` }
+  });
+  if (resp.status !== 206) {
+    if (resp.body) await resp.body.cancel();
+    throw new Error(`Không lấy được dữ liệu của ${entry.name}`);
+  }
+
+  const buf = new Uint8Array(await resp.arrayBuffer());
+  const dv  = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+
+  if (buf.length < 30) {
+    throw new Error(`Dữ liệu quá ngắn cho ${entry.name} (không có local header).`);
+  }
+  if (dv.getUint32(0, true) !== 0x04034b50) {
+    throw new Error(`Sai cấu trúc file trong ZIP cho ${entry.name}`);
+  }
+
+  const fnLen    = dv.getUint16(26, true);
+  const extraLen = dv.getUint16(28, true);
+  const dataStart = 30 + fnLen + extraLen;
+
+  // Biến silent-truncate thành lỗi rõ ràng
+  if (dataStart + entry.compressedSize > buf.length) {
+    throw new Error(
+      `Dữ liệu ZIP không đầy đủ cho ${entry.name} ` +
+      `(cần ${dataStart + entry.compressedSize} byte, chỉ có ${buf.length}). ` +
+      `File IPA có thể bị hỏng, hoặc server proxy cắt Range.`
+    );
+  }
+
+  const compressedData = buf.subarray(dataStart, dataStart + entry.compressedSize);
+
+  if (entry.compressionMethod === 0) {
+    return compressedData;
+  }
+  if (entry.compressionMethod === 8) {
+    if (typeof DecompressionStream !== "undefined") {
+      const ds = new DecompressionStream("deflate-raw");
+      const writer = ds.writable.getWriter();
+      writer.write(compressedData);
+      writer.close();
+      const outBuf = await new Response(ds.readable).arrayBuffer();
+      return new Uint8Array(outBuf);
     }
-    document.addEventListener('pointerup', handlePointerEnd);
-    document.addEventListener('pointercancel', handlePointerEnd);
-    document.addEventListener('lostpointercapture', handlePointerEnd);
+    throw new Error("Trình duyệt không hỗ trợ giải nén Deflate.");
+  }
 
-    // --- Nhả tất cả khi mất focus / đổi hướng / ẩn tab ---
-    function releaseAllControls() {
-      activePointers.clear();
-      dpadState.UP = dpadState.DOWN = dpadState.LEFT = dpadState.RIGHT = false;
-      Object.keys(activeSources).forEach(key => {
-        if (activeSources[key].size > 0) {
-          activeSources[key].clear();
-          if (nes) nes.buttonUp(1, keys[key]);
-          updateKeyVisual(key);
-        }
-      });
-      document.querySelectorAll('[data-key]').forEach(b => b.classList.remove('pressed'));
-    }
+  throw new Error(`Không hỗ trợ kiểu nén ZIP mã ${entry.compressionMethod}`);
+}
 
-    window.addEventListener('blur', releaseAllControls);
-    window.addEventListener('pagehide', releaseAllControls);
-    window.addEventListener('orientationchange', releaseAllControls);
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) {
-        releaseAllControls();
-        clearAudioBuffer();
-        if (gameLoaded && !paused) { paused = true; pauseButton.textContent = 'Tiếp tục'; status.textContent = 'Game đang tạm dừng'; }
+/* ── PLIST DISPATCHER ── */
+async function parsePlist(bytes) {
+  const isBinary = bytes[0]===0x62 && bytes[1]===0x70 && bytes[2]===0x6c && bytes[3]===0x69;
+  if (isBinary) {
+    try { const r = parseBinaryPlist(bytes); if (r && typeof r==='object') return r; } catch(_){}
+    try {
+      if (window.bplistParser) {
+        const ab = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset+bytes.byteLength);
+        const p = window.bplistParser.parseBuffer(ab);
+        if (p && p[0]) return p[0];
       }
-    });
+    } catch(_){}
+    try { const r = plist.parse(new TextDecoder('utf-8',{fatal:false}).decode(bytes)); if(r) return r; } catch(_){}
+    throw new Error('Không thể parse binary plist.');
+  } else {
+    try { const r = parseXMLPlist(new TextDecoder().decode(bytes)); if(r && Object.keys(r).length>0) return r; } catch(_){}
+    try { return plist.parse(new TextDecoder().decode(bytes)); }
+    catch(e) { throw new Error('Không thể parse XML plist: '+e.message); }
+  }
+}
 
-    // === Bàn phím ===
-    const keyboardMap = {ArrowUp:'UP',ArrowDown:'DOWN',ArrowLeft:'LEFT',ArrowRight:'RIGHT',z:'A',Z:'A',x:'B',X:'B',Enter:'START',Shift:'SELECT'};
-    window.addEventListener('keydown', e => {const k=keyboardMap[e.key];if(!k||e.repeat)return;e.preventDefault();setVirtualKey(k,`key:${e.code}`,true);});
-    window.addEventListener('keyup', e => {const k=keyboardMap[e.key];if(!k)return;e.preventDefault();setVirtualKey(k,`key:${e.code}`,false);});
+/* ── BINARY PLIST PARSER ── */
+function parseBinaryPlist(bytes) {
+  const dv=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+  const len=bytes.length, to=len-32;
+  const ois=bytes[to+6], ors=bytes[to+7];
+  const nObj=ri64(dv,to+8), topObj=ri64(dv,to+16), otOff=ri64(dv,to+24);
+  const offs=[];
+  for(let i=0;i<nObj;i++) offs.push(riN(dv,otOff+i*ois,ois));
+  function rObj(idx){
+    const off=offs[idx],mk=bytes[off],hi=(mk&0xF0)>>4,lo=mk&0x0F;
+    if(mk===0x00)return null; if(mk===0x08)return false; if(mk===0x09)return true;
+    if(hi===0x1)return riN(dv,off+1,1<<lo);
+    if(hi===0x2)return lo===3?dv.getFloat64(off+1,false):dv.getFloat32(off+1,false);
+    if(mk===0x33)return new Date((dv.getFloat64(off+1,false)+978307200)*1000).toISOString();
+    if(hi===0x4){const[s]=ds(lo,off);return'[Data '+s+']';}
+    if(hi===0x5){const[s,e]=ds(lo,off);let r='';for(let i=0;i<s;i++)r+=String.fromCharCode(bytes[off+1+e+i]);return r;}
+    if(hi===0x6){const[s,e]=ds(lo,off);let r='';for(let i=0;i<s;i++)r+=String.fromCodePoint(dv.getUint16(off+1+e+i*2,false));return r;}
+    if(hi===0xA){const[s,e]=ds(lo,off);const a=[];for(let i=0;i<s;i++)a.push(rObj(riN(dv,off+1+e+i*ors,ors)));return a;}
+    if(hi===0xD){
+      const[s,e]=ds(lo,off);const o={};
+      for(let i=0;i<s;i++){const k=rObj(riN(dv,off+1+e+i*ors,ors));const v=rObj(riN(dv,off+1+e+(s+i)*ors,ors));o[k]=v;}
+      return o;
+    }
+    return null;
+  }
+  function ds(lo,off){if(lo!==0x0F)return[lo,0];const is=1<<(bytes[off+1]&0x0F);return[riN(dv,off+2,is),1+is];}
+  return rObj(topObj);
+}
+function riN(dv,off,n){let v=0;for(let i=0;i<n;i++)v=v*256+dv.getUint8(off+i);return v;}
+function ri64(dv,off){return dv.getUint32(off,false)*0x100000000+dv.getUint32(off+4,false);}
 
-    // === Nút chức năng ===
-    pauseButton.addEventListener('click', () => {
-      if(!gameLoaded)return;paused=!paused;clearAudioBuffer();releaseAllControls();
-      pauseButton.textContent=paused?'Tiếp tục':'Tạm dừng';status.textContent=paused?'Game đang tạm dừng':'Đang chơi';
-      gameClock=performance.now();frameAccumulator=0;
-    });
-    soundButton.addEventListener('click', async () => {soundEnabled=!soundEnabled;clearAudioBuffer();soundButton.textContent='Âm thanh: '+(soundEnabled?'Bật':'Tắt');if(soundEnabled)await ensureAudio();});
-    function openMenu(){releaseAllControls();if(gameLoaded&&!paused){paused=true;pauseButton.textContent='Tiếp tục';status.textContent='Game đang tạm dừng';}gameModal.classList.add('show');}
-    gameButton.addEventListener('click',openMenu);landscapeMenuButton.addEventListener('click',openMenu);
-    closeGameModal.addEventListener('click',()=>gameModal.classList.remove('show'));
-    gameModal.addEventListener('click',e=>{if(e.target===gameModal)gameModal.classList.remove('show');});
-    openFileButton.addEventListener('click',()=>{gameModal.classList.remove('show');fileInput.click();});
-    document.getElementById('adventureButton').addEventListener('click',()=>{gameModal.classList.remove('show');loadGame('adventure');});
-    document.getElementById('contra2Button').addEventListener('click',()=>{gameModal.classList.remove('show');loadGame('contra2');});
-    document.getElementById('chessButton').addEventListener('click',()=>{gameModal.classList.remove('show');loadGame('chess');});
-    fileInput.addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;loadLocalRom(f);fileInput.value='';});
+/* ── XML PLIST PARSER ── */
+function parseXMLPlist(text){const doc=new DOMParser().parseFromString(text,'application/xml');const root=doc.querySelector('plist > dict');return root?parseDict(root):{};}
+function parseDict(node){const o={},c=[...node.children];for(let i=0;i<c.length;i+=2)if(c[i].tagName==='key'&&c[i+1])o[c[i].textContent]=parseNode(c[i+1]);return o;}
+function parseNode(n){switch(n.tagName){case'string':return n.textContent;case'integer':return parseInt(n.textContent,10);case'real':return parseFloat(n.textContent);case'true':return true;case'false':return false;case'dict':return parseDict(n);case'array':return[...n.children].map(parseNode);default:return n.textContent;}}
 
-    // === Tải game ===
-    async function downloadRom(url){const r=await fetch(url,{cache:'force-cache'});if(!r.ok)throw new Error('Tải lỗi: '+r.status);const b=await r.arrayBuffer();if(!validRom(b))throw new Error('ROM không hợp lệ');return b;}
-    async function preloadGame(id){if(romCache[id])return romCache[id];if(romPromises[id])return romPromises[id];const g=GAMES[id],el=preloadStatus[id];if(el){el.textContent='Đang tải sẵn...';el.classList.remove('game-ready');}romPromises[id]=downloadRom(g.url).then(buf=>{romCache[id]=buf;if(el){el.textContent='Đã sẵn sàng';el.classList.add('game-ready');}return buf;}).catch(err=>{romPromises[id]=null;if(el){el.textContent='Tải thất bại';el.classList.remove('game-ready');}throw err;});return romPromises[id];}
-    function loadBuffer(buf,name){if(!validRom(buf))throw new Error('ROM không hợp lệ');releaseAllControls();clearAudioBuffer();gameLoaded=false;paused=false;createNes();nes.loadROM(toBinary(buf));gameLoaded=true;gameClock=performance.now();frameAccumulator=0;pauseButton.textContent='Tạm dừng';gameTitle.textContent=name.toUpperCase();status.textContent='Đang chơi: '+name;hideMessage();}
-    async function loadGame(id){const token=++loadToken;const g=GAMES[id];try{releaseAllControls();clearAudioBuffer();gameLoaded=false;paused=false;gameTitle.textContent=g.name.toUpperCase();status.textContent='Đang tải '+g.name+'...';showMessage('Đang tải',g.name);const buf=romCache[id]||await preloadGame(id);if(token!==loadToken)return;loadBuffer(buf,g.name);}catch(e){if(token!==loadToken)return;gameLoaded=false;clearAudioBuffer();status.textContent='Tải thất bại';showMessage('Lỗi',e.message||'Kiểm tra mạng rồi thử lại.');}}
-    function loadLocalRom(file){const token=++loadToken;const name=file.name.replace(/\.nes$/i,'');const r=new FileReader();releaseAllControls();clearAudioBuffer();gameLoaded=false;paused=false;gameTitle.textContent=name.toUpperCase();status.textContent='Đọc file...';showMessage('Đang mở',name);r.onload=function(){if(token!==loadToken)return;try{loadBuffer(r.result,name);}catch(e){status.textContent='Lỗi mở file';showMessage('Lỗi',e.message||'File không hợp lệ.');}};r.onerror=()=>{if(token!==loadToken)return;status.textContent='Lỗi đọc file';showMessage('Lỗi','Không đọc được file.');};r.readAsArrayBuffer(file);}
-    function gameLoop(now){if(!gameClock)gameClock=now;const el=Math.min(now-gameClock,100);gameClock=now;if(gameLoaded&&!paused&&nes){frameAccumulator+=el;const fd=1000/NES_FPS;let f=0;while(frameAccumulator>=fd&&f<4){nes.frame();frameAccumulator-=fd;f++;}if(f===4)frameAccumulator=0;}requestAnimationFrame(gameLoop);}
-
-    // === Khởi động ===
-    if(typeof jsnes==='undefined'){status.textContent='Không tải được jsnes';showMessage('Lỗi thư viện','Kiểm tra mạng rồi tải lại trang.');}
-    else{requestAnimationFrame(gameLoop);loadGame('mario');preloadGame('adventure').catch(()=>{});preloadGame('contra2').catch(()=>{});preloadGame('chess').catch(()=>{});}
-  </script>
+/* ── UI HELPERS ── */
+function set(id,val){document.getElementById(id).textContent=val;}
+function showProgress(on){document.getElementById('progressContainer').style.display=on?'block':'none';if(!on)setProgress(0);}
+function setProgress(v){document.getElementById('progressBar').style.width=v+'%';}
+function showResult(on){document.getElementById('result').style.display=on?'block':'none';}
+function showError(msg){const eb=document.getElementById('errorBox');eb.textContent=msg;eb.style.display=msg?'block':'none';}
+function copyVal(id){
+  navigator.clipboard.writeText(document.getElementById(id).textContent).then(()=>{
+    showToast('✓ Đã sao chép');
+  });
+}
+</script>
 </body>
 </html>
