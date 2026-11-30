@@ -39,13 +39,15 @@
   <div id="notesList"></div>
 
   <script>
-    const DB_URL = "https://test-nhut117117-default-rtdb.asia-southeast1.firebasedatabase.app/notes";
+    const DB_URL = "https://note-save-fcdd2-default-rtdb.asia-southeast1.firebasedatabase.app/notes";
 
     const noteInput = document.getElementById("noteInput");
     const passInput = document.getElementById("passInput");
     const addBtn = document.getElementById("addBtn");
     const notesList = document.getElementById("notesList");
     const statusBar = document.getElementById("statusBar");
+
+    let notesData = {};
 
     // Mã hóa SHA-256 cho mật khẩu
     async function hashPassword(password) {
@@ -55,71 +57,93 @@
       return hashArray.map(b => b.toString(16).padStart(2, "0")).join("");
     }
 
-    // Tải danh sách ghi chú
-    async function loadNotes() {
-      try {
-        const res = await fetch(`${DB_URL}.json`);
-        if (!res.ok) throw new Error("Lỗi quyền truy cập hoặc mạng (HTTP " + res.status + ")");
-        const data = await res.json();
+    // Hiển thị danh sách ghi chú ra giao diện
+    function renderNotes() {
+      notesList.innerHTML = "";
+      const entries = Object.entries(notesData || {});
 
-        statusBar.textContent = "Đã đồng bộ • Tự động cập nhật mỗi 5 giây";
-        notesList.innerHTML = "";
-
-        if (!data) {
-          notesList.innerHTML = "<p style='text-align:center;color:#888;'>Chưa có ghi chú nào.</p>";
-          return;
-        }
-
-        // Chuyển object thành mảng và đảo ngược để mới nhất lên đầu
-        const items = Object.entries(data).map(([id, val]) => ({ id, ...val })).reverse();
-
-        items.forEach((item) => {
-          const card = document.createElement("div");
-          card.className = "note-card";
-
-          const contentDiv = document.createElement("div");
-          contentDiv.className = "note-content";
-          contentDiv.textContent = item.content || "";
-
-          const footer = document.createElement("div");
-          footer.className = "note-footer";
-
-          const timeSpan = document.createElement("span");
-          timeSpan.textContent = item.time || "";
-
-          const delBtn = document.createElement("button");
-          delBtn.className = "btn-del";
-          delBtn.textContent = "Xóa";
-          delBtn.onclick = async () => {
-            const inputPass = prompt("Nhập mật khẩu của ghi chú này để xóa:");
-            if (!inputPass) return;
-
-            const inputHash = await hashPassword(inputPass);
-            if (inputHash === item.passHash) {
-              delBtn.disabled = true;
-              delBtn.textContent = "Đang xóa...";
-              const delRes = await fetch(`${DB_URL}/${item.id}.json`, { method: "DELETE" });
-              if (delRes.ok) {
-                loadNotes();
-              } else {
-                alert("Không thể xóa! Hãy kiểm tra lại Rules trong Firebase.");
-                delBtn.disabled = false;
-                delBtn.textContent = "Xóa";
-              }
-            } else {
-              alert("Sai mật khẩu!");
-            }
-          };
-
-          footer.appendChild(timeSpan);
-          footer.appendChild(delBtn);
-          card.appendChild(contentDiv);
-          card.appendChild(footer);
-          notesList.appendChild(card);
-        });
-      } catch (err) {
-        statusBar.textContent = "⚠️ Lỗi tải dữ liệu: " + err.message;
+      if (entries.length === 0) {
+        notesList.innerHTML = "<p style='text-align:center;color:#888;'>Chưa có ghi chú nào.</p>";
+        return;
       }
+
+      const items = entries.map(([id, val]) => ({ id, ...val })).reverse();
+
+      items.forEach((item) => {
+        const card = document.createElement("div");
+        card.className = "note-card";
+
+        const contentDiv = document.createElement("div");
+        contentDiv.className = "note-content";
+        contentDiv.textContent = item.content || "";
+
+        const footer = document.createElement("div");
+        footer.className = "note-footer";
+
+        const timeSpan = document.createElement("span");
+        timeSpan.textContent = item.time || "";
+
+        const delBtn = document.createElement("button");
+        delBtn.className = "btn-del";
+        delBtn.textContent = "Xóa";
+        delBtn.onclick = async () => {
+          const inputPass = prompt("Nhập mật khẩu của ghi chú này để xóa:");
+          if (!inputPass) return;
+
+          const inputHash = await hashPassword(inputPass);
+          if (inputHash === item.passHash) {
+            delBtn.disabled = true;
+            delBtn.textContent = "Đang xóa...";
+            const delRes = await fetch(`${DB_URL}/${item.id}.json`, { method: "DELETE" });
+            if (!delRes.ok) {
+              alert("Không thể xóa! Hãy kiểm tra lại Rules trong Firebase.");
+              delBtn.disabled = false;
+              delBtn.textContent = "Xóa";
+            }
+          } else {
+            alert("Sai mật khẩu!");
+          }
+        };
+
+        footer.appendChild(timeSpan);
+        footer.appendChild(delBtn);
+        card.appendChild(contentDiv);
+        card.appendChild(footer);
+        notesList.appendChild(card);
+      });
+    }
+
+    // Kết nối đồng bộ thời gian thực (tiết kiệm băng thông)
+    function connectRealtime() {
+      const evtSource = new EventSource(`${DB_URL}.json`);
+
+      evtSource.addEventListener("put", (e) => {
+        const payload = JSON.parse(e.data);
+        if (payload.path === "/") {
+          notesData = payload.data || {};
+        } else {
+          const id = payload.path.replace("/", "");
+          if (payload.data === null) {
+            delete notesData[id];
+          } else {
+            notesData[id] = payload.data;
+          }
+        }
+        statusBar.textContent = "🟢 Đã đồng bộ trực tiếp";
+        renderNotes();
+      });
+
+      evtSource.addEventListener("patch", (e) => {
+        const payload = JSON.parse(e.data);
+        if (payload.path === "/") {
+          Object.assign(notesData, payload.data);
+        }
+        renderNotes();
+      });
+
+      evtSource.onerror = () => {
+        statusBar.textContent = "⚠️ Mất kết nối hoặc chưa mở Rules...";
+      };
     }
 
     // Đăng ghi chú mới
@@ -149,7 +173,6 @@
 
         noteInput.value = "";
         passInput.value = "";
-        await loadNotes();
       } catch (err) {
         alert("Lỗi khi đăng: " + err.message);
       } finally {
@@ -158,9 +181,7 @@
       }
     });
 
-    // Tải lần đầu và tự làm mới mỗi 5 giây
-    loadNotes();
-    setInterval(loadNotes, 5000);
+    connectRealtime();
   </script>
 </body>
 </html>
