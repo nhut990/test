@@ -132,7 +132,7 @@
     font-size: 12px;
   }
   #btnReload:hover { background: #3a9be0; }
-  .error { color: #ff6b6b; padding: 20px; text-align: center; }
+  .error { color: #ff6b6b; padding: 20px; text-align: center; font-size: 14px; }
   @media (max-width: 768px) {
     body { flex-direction: column; }
     #sidebar { width: 100%; height: 45%; }
@@ -163,7 +163,9 @@
 </div>
 
 <script>
-const M3U_URL = 'https://github.com/nhut990/All-In-One-IPTV/raw/refs/heads/main/http-iptv.m3u';
+// ĐÃ SỬA: Dùng link raw.githubusercontent.com để không bị lỗi CORS
+const M3U_URL = 'https://raw.githubusercontent.com/nhut990/All-In-One-IPTV/main/http-iptv.m3u';
+
 const video = document.getElementById('video');
 const channelList = document.getElementById('channelList');
 const statusEl = document.getElementById('status');
@@ -175,7 +177,6 @@ const groupFilter = document.getElementById('groupFilter');
 let channels = [];
 let hls = null;
 let mpegtsPlayer = null;
-let currentUrl = null;
 
 function showStatus(msg, isError = false) {
   statusEl.textContent = msg;
@@ -185,7 +186,7 @@ function showStatus(msg, isError = false) {
   if (!isError) showStatus._t = setTimeout(() => statusEl.style.display = 'none', 3000);
 }
 
-// ===== Parse M3U =====
+// Parse M3U
 function parseM3U(text) {
   const lines = text.split(/\r?\n/);
   const list = [];
@@ -197,13 +198,11 @@ function parseM3U(text) {
 
     if (line.startsWith('#EXTINF:')) {
       const info = line.substring(8);
-      // tvg-id, tvg-name, tvg-logo, group-title
       const attrs = {};
       const attrRegex = /([\w-]+)="([^"]*)"/g;
       let m;
       while ((m = attrRegex.exec(info)) !== null) attrs[m[1]] = m[2];
 
-      // Tên kênh = phần sau dấu phẩy cuối cùng
       const commaIdx = info.lastIndexOf(',');
       const name = commaIdx >= 0 ? info.substring(commaIdx + 1).trim() : 'Unknown';
 
@@ -222,11 +221,10 @@ function parseM3U(text) {
   return list;
 }
 
-// ===== Render =====
+// Render danh sách
 function renderChannels(filterText = '', filterGroup = '') {
   const filtered = channels.filter(ch => {
-    const matchText = !filterText ||
-      ch.name.toLowerCase().includes(filterText.toLowerCase());
+    const matchText = !filterText || ch.name.toLowerCase().includes(filterText.toLowerCase());
     const matchGroup = !filterGroup || ch.group === filterGroup;
     return matchText && matchGroup;
   });
@@ -260,76 +258,86 @@ function renderChannels(filterText = '', filterGroup = '') {
 }
 
 function escapeHtml(s) {
-  return String(s).replace(/[&<>"']/g, c => ({
-    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
-  }[c]));
+  return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 }
 
-// ===== Play channel =====
+// ===== ĐÃ SỬA: Logic phát kênh "Mù" (Blind Play) =====
 function playChannel(ch, el) {
   document.querySelectorAll('.channel-item').forEach(x => x.classList.remove('active'));
   if (el) el.classList.add('active');
 
   nowPlaying.innerHTML = `🎬 Đang phát: <b>${escapeHtml(ch.name)}</b> — ${escapeHtml(ch.group)}`;
 
-  // Cleanup
+  // Dọn dẹp các player cũ
   if (hls) { hls.destroy(); hls = null; }
   if (mpegtsPlayer) { mpegtsPlayer.destroy(); mpegtsPlayer = null; }
   video.pause();
   video.removeAttribute('src');
   video.load();
 
-  currentUrl = ch.url;
   const url = ch.url;
   showStatus('Đang tải: ' + ch.name);
 
-  // Determine type
-  const isM3U8 = /\.m3u8(\?|$)/i.test(url) || url.includes('.m3u8');
-  const isFlv = /\.flv(\?|$)/i.test(url);
-  const isMp4 = /\.mp4(\?|$)/i.test(url);
-
-  if (isM3U8 && window.Hls && Hls.isSupported()) {
-    hls = new Hls({
-      enableWorker: true,
+  // 1. Ưu tiên dùng hls.js cho MỌI luồng (vì đa số IPTV là HLS, bất kể có đuôi .m3u8 hay không)
+  if (window.Hls && Hls.isSupported()) {
+    hls = new Hls({ 
+      enableWorker: true, 
       lowLatencyMode: true,
-      backBufferLength: 30
+      startLevel: 0 // Ưu tiên chất lượng thấp để load nhanh
     });
     hls.loadSource(url);
     hls.attachMedia(video);
+    
     hls.on(Hls.Events.MANIFEST_PARSED, () => {
       video.play().catch(() => {});
       showStatus('▶ ' + ch.name);
     });
+
     hls.on(Hls.Events.ERROR, (e, data) => {
       if (data.fatal) {
-        showStatus('❌ Lỗi HLS: ' + data.type, true);
+        // Nếu hls.js thất bại, thử fallback
+        fallbackPlay(url, ch.name);
       }
     });
-  } else if (isFlv && window.mpegts && mpegts.isSupported()) {
+  } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+    // Dành riêng cho Safari / iOS (hỗ trợ HLS gốc)
+    video.src = url;
+    video.play().catch(() => {});
+    showStatus('▶ ' + ch.name);
+  } else {
+    fallbackPlay(url, ch.name);
+  }
+}
+
+// Hàm dự phòng nếu HLS lỗi
+function fallbackPlay(url, name) {
+  if (hls) { hls.destroy(); hls = null; }
+  
+  // Thử FLV
+  if (url.includes('.flv') && window.mpegts && mpegts.isSupported()) {
     mpegtsPlayer = mpegts.createPlayer({ type: 'flv', url: url, isLive: true });
     mpegtsPlayer.attachMediaElement(video);
     mpegtsPlayer.load();
     mpegtsPlayer.play().catch(() => {});
-  } else {
-    // Native (mp4, m3u8 trên Safari, hoặc stream khác)
-    video.src = url;
-    video.play().catch(err => {
-      if (isM3U8) {
-        showStatus('❌ Trình duyệt không hỗ trợ HLS', true);
-      } else {
-        showStatus('❌ Không thể phát stream này', true);
-      }
-    });
+    return;
   }
+  
+  // Thử Native (MP4)
+  video.src = url;
+  video.play().catch(err => {
+    showStatus('❌ Lỗi phát kênh (Link chết hoặc chặn CORS)', true);
+  });
 }
 
-// ===== Load M3U =====
+// ===== Tải danh sách (Đã bỏ CORS Proxy) =====
 async function loadPlaylist() {
-  channelList.innerHTML = '<div class="error">Đang tải danh sách kênh...</div>';
+  channelList.innerHTML = '<div class="error" style="color:#4dabf7">Đang tải danh sách kênh...</div>';
+  
   try {
     const res = await fetch(M3U_URL, { cache: 'no-store' });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const text = await res.text();
+    
     channels = parseM3U(text);
 
     if (channels.length === 0) throw new Error('Không tìm thấy kênh nào');
@@ -345,16 +353,12 @@ async function loadPlaylist() {
   }
 }
 
-// ===== Events =====
-searchInput.addEventListener('input', () => {
-  renderChannels(searchInput.value, groupFilter.value);
-});
-groupFilter.addEventListener('change', () => {
-  renderChannels(searchInput.value, groupFilter.value);
-});
+// Events
+searchInput.addEventListener('input', () => renderChannels(searchInput.value, groupFilter.value));
+groupFilter.addEventListener('change', () => renderChannels(searchInput.value, groupFilter.value));
 document.getElementById('btnReload').addEventListener('click', loadPlaylist);
 
-// ===== Init =====
+// Init
 loadPlaylist();
 </script>
 
