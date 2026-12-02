@@ -108,7 +108,7 @@
   #status {
     position: absolute;
     top: 20px; left: 20px;
-    background: rgba(0,0,0,0.7);
+    background: rgba(0,0,0,0.75);
     color: #4dabf7;
     padding: 8px 14px;
     border-radius: 6px;
@@ -120,8 +120,22 @@
     background: #1a1a24;
     border-top: 1px solid #2a2a3a;
     font-size: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
   }
   #nowPlaying b { color: #4dabf7; }
+  #qualitySelect {
+    padding: 6px 10px;
+    background: #2a2a3a;
+    border: 1px solid #3a3a4a;
+    color: #fff;
+    border-radius: 6px;
+    font-size: 12px;
+    outline: none;
+  }
   #btnReload {
     padding: 6px 12px;
     background: #4dabf7;
@@ -159,17 +173,22 @@
     <video id="video" controls playsinline></video>
     <div id="status"></div>
   </div>
-  <div id="nowPlaying">🎬 Chưa chọn kênh</div>
+  <div id="nowPlaying">
+    <span id="nowPlayingText">🎬 Chưa chọn kênh</span>
+    <select id="qualitySelect" disabled title="Chọn chất lượng">
+      <option value="-1">Chất lượng: Tự động</option>
+    </select>
+  </div>
 </div>
 
 <script>
-// ĐÃ SỬA: Dùng link raw.githubusercontent.com để không bị lỗi CORS
 const M3U_URL = 'https://raw.githubusercontent.com/nhut990/All-In-One-IPTV/main/http-iptv.m3u';
 
 const video = document.getElementById('video');
 const channelList = document.getElementById('channelList');
 const statusEl = document.getElementById('status');
-const nowPlaying = document.getElementById('nowPlaying');
+const nowPlayingText = document.getElementById('nowPlayingText');
+const qualitySelect = document.getElementById('qualitySelect');
 const countEl = document.getElementById('count');
 const searchInput = document.getElementById('search');
 const groupFilter = document.getElementById('groupFilter');
@@ -177,6 +196,11 @@ const groupFilter = document.getElementById('groupFilter');
 let channels = [];
 let hls = null;
 let mpegtsPlayer = null;
+
+function resetQualitySelect() {
+  qualitySelect.innerHTML = '<option value="-1">Chất lượng: Tự động</option>';
+  qualitySelect.disabled = true;
+}
 
 function showStatus(msg, isError = false) {
   statusEl.textContent = msg;
@@ -186,7 +210,6 @@ function showStatus(msg, isError = false) {
   if (!isError) showStatus._t = setTimeout(() => statusEl.style.display = 'none', 3000);
 }
 
-// Parse M3U
 function parseM3U(text) {
   const lines = text.split(/\r?\n/);
   const list = [];
@@ -221,7 +244,6 @@ function parseM3U(text) {
   return list;
 }
 
-// Render danh sách
 function renderChannels(filterText = '', filterGroup = '') {
   const filtered = channels.filter(ch => {
     const matchText = !filterText || ch.name.toLowerCase().includes(filterText.toLowerCase());
@@ -236,7 +258,7 @@ function renderChannels(filterText = '', filterGroup = '') {
     return;
   }
 
-  channelList.innerHTML = filtered.map((ch, idx) => {
+  channelList.innerHTML = filtered.map((ch) => {
     const realIdx = channels.indexOf(ch);
     return `
       <div class="channel-item" data-idx="${realIdx}">
@@ -251,7 +273,7 @@ function renderChannels(filterText = '', filterGroup = '') {
 
   channelList.querySelectorAll('.channel-item').forEach(el => {
     el.addEventListener('click', () => {
-      const idx = parseInt(el.dataset.idx);
+      const idx = parseInt(el.dataset.idx, 10);
       playChannel(channels[idx], el);
     });
   });
@@ -261,46 +283,54 @@ function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 }
 
-// ===== ĐÃ SỬA: Logic phát kênh "Mù" (Blind Play) =====
-function playChannel(ch, el) {
-  document.querySelectorAll('.channel-item').forEach(x => x.classList.remove('active'));
-  if (el) el.classList.add('active');
-
-  nowPlaying.innerHTML = `🎬 Đang phát: <b>${escapeHtml(ch.name)}</b> — ${escapeHtml(ch.group)}`;
-
-  // Dọn dẹp các player cũ
+function cleanupPlayers() {
   if (hls) { hls.destroy(); hls = null; }
   if (mpegtsPlayer) { mpegtsPlayer.destroy(); mpegtsPlayer = null; }
   video.pause();
   video.removeAttribute('src');
   video.load();
+  resetQualitySelect();
+}
+
+function playChannel(ch, el) {
+  document.querySelectorAll('.channel-item').forEach(x => x.classList.remove('active'));
+  if (el) el.classList.add('active');
+
+  nowPlayingText.innerHTML = `🎬 Đang phát: <b>${escapeHtml(ch.name)}</b> — ${escapeHtml(ch.group)}`;
+  cleanupPlayers();
 
   const url = ch.url;
   showStatus('Đang tải: ' + ch.name);
 
-  // 1. Ưu tiên dùng hls.js cho MỌI luồng (vì đa số IPTV là HLS, bất kể có đuôi .m3u8 hay không)
   if (window.Hls && Hls.isSupported()) {
-    hls = new Hls({ 
-      enableWorker: true, 
+    hls = new Hls({
+      enableWorker: true,
       lowLatencyMode: true,
-      startLevel: 0 // Ưu tiên chất lượng thấp để load nhanh
+      startLevel: 0
     });
     hls.loadSource(url);
     hls.attachMedia(video);
-    
-    hls.on(Hls.Events.MANIFEST_PARSED, () => {
+
+    hls.on(Hls.Events.MANIFEST_PARSED, (event, data) => {
       video.play().catch(() => {});
       showStatus('▶ ' + ch.name);
+      if (data.levels && data.levels.length > 1) {
+        qualitySelect.disabled = false;
+        data.levels.forEach((level, index) => {
+          const opt = document.createElement('option');
+          opt.value = index;
+          opt.textContent = level.height ? `${level.height}p` : `${Math.round((level.bitrate || 0) / 1000)} kbps`;
+          qualitySelect.appendChild(opt);
+        });
+      }
     });
 
     hls.on(Hls.Events.ERROR, (e, data) => {
       if (data.fatal) {
-        // Nếu hls.js thất bại, thử fallback
         fallbackPlay(url, ch.name);
       }
     });
   } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
-    // Dành riêng cho Safari / iOS (hỗ trợ HLS gốc)
     video.src = url;
     video.play().catch(() => {});
     showStatus('▶ ' + ch.name);
@@ -309,40 +339,61 @@ function playChannel(ch, el) {
   }
 }
 
-// Hàm dự phòng nếu HLS lỗi
 function fallbackPlay(url, name) {
   if (hls) { hls.destroy(); hls = null; }
-  
-  // Thử FLV
-  if (url.includes('.flv') && window.mpegts && mpegts.isSupported()) {
-    mpegtsPlayer = mpegts.createPlayer({ type: 'flv', url: url, isLive: true });
-    mpegtsPlayer.attachMediaElement(video);
-    mpegtsPlayer.load();
-    mpegtsPlayer.play().catch(() => {});
-    return;
+  if (mpegtsPlayer) { mpegtsPlayer.destroy(); mpegtsPlayer = null; }
+
+  if (window.mpegts && mpegts.isSupported()) {
+    const type = url.toLowerCase().includes('.flv') ? 'flv' : 'mpegts';
+    try {
+      mpegtsPlayer = mpegts.createPlayer({ type, url, isLive: true });
+      mpegtsPlayer.attachMediaElement(video);
+      mpegtsPlayer.load();
+      mpegtsPlayer.play().then(() => {
+        showStatus(`▶ ${name} (${type.toUpperCase()})`);
+      }).catch(() => {
+        tryNativeVideo(url, name);
+      });
+      mpegtsPlayer.on(mpegts.Events.ERROR, () => {
+        tryNativeVideo(url, name);
+      });
+      return;
+    } catch {
+      // Chuyển sang thử native video
+    }
   }
-  
-  // Thử Native (MP4)
+
+  tryNativeVideo(url, name);
+}
+
+function tryNativeVideo(url, name) {
+  if (mpegtsPlayer) { mpegtsPlayer.destroy(); mpegtsPlayer = null; }
   video.src = url;
-  video.play().catch(err => {
-    showStatus('❌ Lỗi phát kênh (Link chết hoặc chặn CORS)', true);
+  video.play().then(() => {
+    showStatus('▶ ' + name);
+  }).catch(() => {
+    showStatus('❌ Lỗi phát kênh (Chặn HTTPS/CORS, định dạng hoặc link chết)', true);
   });
 }
 
-// ===== Tải danh sách (Đã bỏ CORS Proxy) =====
+qualitySelect.addEventListener('change', () => {
+  if (hls) {
+    hls.currentLevel = parseInt(qualitySelect.value, 10);
+  }
+});
+
 async function loadPlaylist() {
   channelList.innerHTML = '<div class="error" style="color:#4dabf7">Đang tải danh sách kênh...</div>';
-  
+
   try {
     const res = await fetch(M3U_URL, { cache: 'no-store' });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const text = await res.text();
-    
+
     channels = parseM3U(text);
 
     if (channels.length === 0) throw new Error('Không tìm thấy kênh nào');
 
-    // Build group filter
     const groups = [...new Set(channels.map(c => c.group))].sort();
     groupFilter.innerHTML = '<option value="">Tất cả nhóm (' + channels.length + ')</option>' +
       groups.map(g => `<option value="${escapeHtml(g)}">${escapeHtml(g)}</option>`).join('');
@@ -353,12 +404,10 @@ async function loadPlaylist() {
   }
 }
 
-// Events
 searchInput.addEventListener('input', () => renderChannels(searchInput.value, groupFilter.value));
 groupFilter.addEventListener('change', () => renderChannels(searchInput.value, groupFilter.value));
 document.getElementById('btnReload').addEventListener('click', loadPlaylist);
 
-// Init
 loadPlaylist();
 </script>
 
