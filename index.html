@@ -232,13 +232,7 @@
     max-width: 100%;
   }
   #nowPlayingText b { color: var(--accent); }
-  .player-actions {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-  #qualitySelect, .mini-btn {
+  #qualitySelect {
     padding: 6px 10px;
     background: var(--panel-2);
     border: 1px solid var(--border);
@@ -251,10 +245,6 @@
   #qualitySelect:disabled {
     opacity: 0.6;
     cursor: default;
-  }
-  .mini-btn:hover:not(:disabled) {
-    border-color: var(--accent);
-    color: var(--accent);
   }
 
   .list-msg {
@@ -297,12 +287,9 @@
   </div>
   <div id="nowPlaying">
     <span id="nowPlayingText">Chưa chọn kênh</span>
-    <div class="player-actions">
-      <select id="qualitySelect" disabled title="Chọn độ phân giải">
-        <option value="-1">Chất lượng: Tự động</option>
-      </select>
-      <button id="btnCopyUrl" class="mini-btn" disabled title="Sao chép link luồng">Copy link</button>
-    </div>
+    <select id="qualitySelect" disabled title="Chọn độ phân giải">
+      <option value="-1">Chất lượng: Tự động</option>
+    </select>
   </div>
 </div>
 
@@ -329,7 +316,6 @@ const channelList = document.getElementById('channelList');
 const statusEl = document.getElementById('status');
 const nowPlayingText = document.getElementById('nowPlayingText');
 const qualitySelect = document.getElementById('qualitySelect');
-const btnCopyUrl = document.getElementById('btnCopyUrl');
 const countEl = document.getElementById('count');
 const searchInput = document.getElementById('search');
 const groupFilter = document.getElementById('groupFilter');
@@ -456,7 +442,6 @@ function cleanupPlayers() {
   resetQualitySelect();
 }
 
-// Chỉ báo lỗi thật sự nếu sau vài giây video vẫn chưa thể phát
 function scheduleDelayedErrorCheck(sessionId, name) {
   clearTimeout(errorCheckTimer);
   errorCheckTimer = setTimeout(() => {
@@ -472,7 +457,6 @@ function playChannel(ch, el) {
   playSessionId += 1;
   const sessionId = playSessionId;
   currentChannel = ch;
-  btnCopyUrl.disabled = !ch.url;
 
   document.querySelectorAll('.channel-item').forEach(x => x.classList.remove('active'));
   if (el) el.classList.add('active');
@@ -552,12 +536,9 @@ function tryNativeVideo(url, name, sessionId) {
   if (sessionId !== playSessionId) return;
   if (mpegtsPlayer) { mpegtsPlayer.destroy(); mpegtsPlayer = null; }
   video.src = url;
-  video.play().catch(() => {
-    // Không báo lỗi ngay tại đây vì iOS/Safari đôi khi lên hình sau vài giây
-  });
+  video.play().catch(() => {});
 }
 
-// Khi video thực sự phát được thì xóa mọi thông báo lỗi cũ
 video.addEventListener('playing', () => {
   clearTimeout(errorCheckTimer);
   if (currentChannel) {
@@ -577,16 +558,6 @@ video.addEventListener('canplay', () => {
 qualitySelect.addEventListener('change', () => {
   if (hls) {
     hls.currentLevel = parseInt(qualitySelect.value, 10);
-  }
-});
-
-btnCopyUrl.addEventListener('click', async () => {
-  if (!currentChannel || !currentChannel.url) return;
-  try {
-    await navigator.clipboard.writeText(currentChannel.url);
-    showStatus('Đã copy link kênh', 'ok', 1800);
-  } catch {
-    showStatus('Không tự copy được trên trình duyệt này', 'error', 2000);
   }
 });
 
