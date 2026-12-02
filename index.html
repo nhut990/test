@@ -1,354 +1,83 @@
 <!doctype html>
 <html lang="vi">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <meta name="description" content="Minh Nhựt Audio - nghe nhạc trực tuyến" />
-  <title>Minh Nhựt Audio</title>
-  <link rel="icon" href="https://raw.githubusercontent.com/nhut990/files/refs/heads/main/hinh/Logo_minhnhut.png">
-  <style>
-    @keyframes blink { 0%{opacity:1}50%{opacity:0}100%{opacity:1} }
-    body{font-family:Arial, Helvetica, sans-serif; color:#222; margin:0; padding:20px 10px; background:#f8f9fa;}
-    #clock{font-family:monospace; letter-spacing:2px; text-align:center; margin-bottom:10px; font-size:18px; font-weight:bold; color:#111;}
-    .center { text-align:center; }
-
-    /* Khung bài hát */
-    .track-item {
-      background: #ffffff;
-      border: 2px solid #ddd; /* tăng viền để thấy rõ sự thay đổi */
-      border-radius: 8px;
-      padding: 12px 16px 10px;
-      margin: 12px auto;
-      max-width: 660px;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.04);
-      transition: border-color 0.3s, box-shadow 0.3s, transform 0.15s;
-    }
-    .track-item:hover {
-      border-color: #aaa;
-    }
-    /* Trạng thái đang phát – nổi bật */
-    .track-item.playing {
-      border-color: #f39c12;         /* cam vàng */
-      box-shadow: 0 0 15px rgba(243, 156, 18, 0.5);
-      transform: scale(1.01);
-    }
-    .track-title {
-      font-weight: 700;
-      font-size: 15px;
-      color: #1a1a2c;
-      margin-bottom: 6px;
-    }
-    .track-item audio {
-      width: 100%;
-      display: block;
-    }
-    .track-error {
-      font-size: 13px;
-      color: #c0392b;
-      margin-top: 4px;
-      min-height: 1.4em;
-      font-weight: 500;
-    }
-
-    footer {
-      background: linear-gradient(135deg, #00c6ff, #0072ff);
-      padding: 15px 0;
-      text-align:center;
-      color:white;
-      font-size:14px;
-      margin-top:18px;
-      border-radius: 6px;
-    }
-    a {
-      font-weight:bold;
-      color:#0072ff;
-      text-decoration:none;
-    }
-    a:hover { text-decoration:underline; }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tải nhạc - Minh Nhựt Audio</title>
+<style>
+  body{font-family:Arial,sans-serif;margin:16px auto;max-width:720px;padding:0 12px;background:#f8f9fa;color:#222}
+  h1{font-size:18px;text-align:center;color:#0072ff}
+  .note{background:#fff3cd;border:1px solid #ffe08a;padding:10px 12px;border-radius:6px;font-size:13px;margin-bottom:14px}
+  .item{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #ddd;border-radius:8px;padding:10px 12px;margin:8px 0}
+  .num{font-weight:bold;color:#888;min-width:24px}
+  .title{flex:1;font-weight:600;font-size:14px}
+  .title small{display:block;font-weight:400;color:#666;font-size:12px;margin-top:2px}
+  a.dl{background:#0072ff;color:#fff;text-decoration:none;padding:8px 14px;border-radius:6px;font-size:13px;font-weight:bold;white-space:nowrap}
+  a.dl:hover{background:#0055cc}
+  a.src{font-size:11px;color:#999;text-decoration:none;word-break:break-all}
+  a.src:hover{color:#0072ff}
+</style>
 </head>
 <body>
-  <div id="device-info" class="center" style="margin-bottom:6px;"></div>
-  <div id="clock" class="center" role="status" aria-live="polite"></div>
+<h1>Danh sách tải 20 bài</h1>
+<div class="note">
+  <b>Bài 1</b> trỏ vào <b>Releases v1.0_music</b> (đây là vị trí chuẩn).<br>
+  <b>Bài 2–20</b> trỏ vào <b>raw/main/music</b> (link cũ).<br>
+  Bấm nút xanh để tải. Nếu trình duyệt mở trình phát thay vì tải → <b>chuột phải → Lưu thành…</b>
+</div>
 
-  <script>
-    function detectDevice(){
-      let ua = navigator.userAgent;
-      let os="Không xác định", device="Không rõ thiết bị", version="";
-      if(/iPhone|iPad|iPod/i.test(ua)){
-        os="iOS"; device = /iPad/i.test(ua) ? "iPad" : "iPhone";
-        let match = ua.match(/OS (\d+[_\.\d]*) like Mac OS X/);
-        if(match) version = " " + match[1].replace(/_/g,'.');
-      } else if(/Android/i.test(ua)){
-        os="Android"; device="Thiết bị Android";
-        let match = ua.match(/Android\s([\d\.]+)/);
-        if(match) version = " " + match[1];
-      } else if(/Windows NT/i.test(ua)){
-        os="Windows"; device="Máy tính";
-        let match = ua.match(/Windows NT ([\d\.]+)/);
-        if(match){
-          const map={"10.0":"10","6.3":"8.1","6.2":"8","6.1":"7"};
-          version = " " + (map[match[1]] || match[1]);
-        }
-      } else if(/Mac OS X/i.test(ua)){
-        os="macOS"; device="Mac";
-        let match = ua.match(/Mac OS X (\d+[_\.\d]*)/);
-        if(match) version = " " + match[1].replace(/_/g,'.');
-      }
-      document.getElementById('device-info').innerHTML = `<b>${device}</b> - <b>${os}${version}</b>`;
-    }
+<div id="list"></div>
 
-    function updateClock(){
-      const now=new Date();
-      const h=String(now.getHours()).padStart(2,'0');
-      const m=String(now.getMinutes()).padStart(2,'0');
-      const s=String(now.getSeconds()).padStart(2,'0');
-      document.getElementById('clock').innerHTML = `<span style="color:#00cc66">${h}:${m}</span> <span style="color:red">${s}</span>`;
-    }
+<script>
+  const ITEMS = [
+    {n:1,  t:"Nhạc Thiền Tĩnh Tâm An Lạc (6h)", s:"https://github.com/nhut990/files/releases/download/v1.0_music/Nhac.Thien.Tinh.Tam.An.Lac.6h.mp3"},
+    {n:2,  t:"The Moment - Kenny G", s:"https://github.com/nhut990/files/raw/refs/heads/main/music/Kenny%20G%20-%20The%20Moment.mp3"},
+    {n:3,  t:"Toccata - Paul Mauriat", s:"https://github.com/nhut990/files/raw/refs/heads/main/music/Toccata%20-%20Paul%20Mauriat%20-%20YouTube.mp3"},
+    {n:4,  t:"Hungarian Sonata - Richard Clayderman", s:"https://github.com/nhut990/files/raw/refs/heads/main/music/Hungarian%20Sonata%20-%20Richard%20Clayderman%20-%20YouTube.mp3"},
+    {n:5,  t:"Amor De Mis Amores - Paul Mauriat", s:"https://github.com/nhut990/files/raw/refs/heads/main/music/Amor%20De%20Mis%20Amores%20-%20Paul%20Mauriat%20-%20YouTube.mp3"},
+    {n:6,  t:"A Comme Amour - Richard Clayderman", s:"https://github.com/nhut990/files/raw/refs/heads/main/music/A%20Comme%20Amour%20-%20Richard%20Clayderman%20-%20YouTube.mp3"},
+    {n:7,  t:"La Isla Bonita - Acoustic Guitar", s:"https://github.com/nhut990/files/raw/refs/heads/main/music/LaIslaBonita-AcounticGuitar.mp3"},
+    {n:8,  t:"Mariage d'Amour - Richard Clayderman", s:"https://github.com/nhut990/files/raw/refs/heads/main/music/Mariage%20d'amour%20-%20Richard%20Clayderman%20-%20YouTube.mp3"},
+    {n:9,  t:"El Bimbo - Paul Mauriat", s:"https://github.com/nhut990/files/raw/refs/heads/main/music/El%20Bimbo%20-%20Paul%20Mauriat%20-%20YouTube.mp3"},
+    {n:10, t:"Lady Di - Richard Clayderman", s:"https://github.com/nhut990/files/raw/refs/heads/main/music/Richard%20Clayderman%20-%20Lady%20Di%20(Official%20Video)%20-%20YouTube.mp3"},
+    {n:11, t:"Diva - Nicholas De Angeils", s:"https://github.com/nhut990/files/raw/refs/heads/main/music/Diva%20-%20Nicholas%20De%20Angeils%20-%20YouTube%20(1).mp3"},
+    {n:12, t:"Alla Figaro - Paul Mauriat", s:"https://github.com/nhut990/files/raw/refs/heads/main/music/Alla%20Figaro%20-%20Paul%20Mauriat%20-%20YouTube.mp3"},
+    {n:13, t:"Ballade Pour Adeline - Richard Clayderman", s:"https://github.com/nhut990/files/raw/refs/heads/main/music/Richard%20Clayderman%20-%20Ballade%20Pour%20Adeline.mp3"},
+    {n:14, t:"Melody of the night", s:"https://github.com/nhut990/files/raw/refs/heads/main/music/Melody%20of%20the%20night.mp3"},
+    {n:15, t:"River Flows in You", s:"https://github.com/nhut990/files/raw/refs/heads/main/music/River%20Flows%20in%20You.mp3"},
+    {n:16, t:"Windy Hill", s:"https://github.com/nhut990/files/raw/refs/heads/main/music/Windy%20hill.mp3"},
+    {n:17, t:"Kiss The Rain", s:"https://github.com/nhut990/files/raw/refs/heads/main/music/Kiss%20The%20Rain.mp3"},
+    {n:18, t:"Les Premiers Sourires de Vanessa - Richard Clayderman", s:"https://github.com/nhut990/files/raw/refs/heads/main/music/Richard%20Clayderman%20-%20Les%20Premiers%20Sourires%20de%20Vanessa.mp3"},
+    {n:19, t:"Endless Love", s:"https://github.com/nhut990/files/raw/refs/heads/main/music/Endless%20Love.mp3"},
+    {n:20, t:"嬉戏", s:"https://github.com/nhut990/files/raw/refs/heads/main/music/%E5%AC%89%E6%88%8F.mp3"}
+  ];
 
-    detectDevice();
-    setInterval(updateClock,1000);
-    updateClock();
-  </script>
+  // Lấy tên file cuối URL, giải mã về tên gốc để đặt tên khi tải
+  function fileName(url){
+    const raw = url.split('/').pop();
+    try { return decodeURIComponent(raw); } catch(e){ return raw; }
+  }
 
-  <!-- ===== DANH SÁCH NHẠC (có khung bao + hiệu ứng nổi bật khi phát) ===== -->
-  <div class="track-item">
-    <div class="track-title">1. Nhạc Thiền Tĩnh Tâm An Lạc</div>
-    <audio controls preload="auto" playsinline>
-      <source src="https://github.com/nhut990/files/releases/download/v1.0_music/Nhac.Thien.Tinh.Tam.An.Lac.6h.mp3" type="audio/mpeg">
-    </audio>
-    <div class="track-error"></div>
-  </div>
-
-  <div class="track-item">
-    <div class="track-title">2. The Moment - Kenny G</div>
-    <audio controls preload="none" playsinline>
-      <source src="https://raw.githubusercontent.com/nhut990/files/main/music/Kenny%20G%20-%20The%20Moment.mp3" type="audio/mpeg">
-    </audio>
-    <div class="track-error"></div>
-  </div>
-
-  <div class="track-item">
-    <div class="track-title">3. Toccata - Paul Mauriat</div>
-    <audio controls preload="none" playsinline>
-      <source src="https://raw.githubusercontent.com/nhut990/files/main/music/Toccata%20-%20Paul%20Mauriat%20-%20YouTube.mp3" type="audio/mpeg">
-    </audio>
-    <div class="track-error"></div>
-  </div>
-
-  <div class="track-item">
-    <div class="track-title">4. Hungarian Sonata - Richard Clayderman</div>
-    <audio controls preload="none" playsinline>
-      <source src="https://raw.githubusercontent.com/nhut990/files/main/music/Hungarian%20Sonata%20-%20Richard%20Clayderman%20-%20YouTube.mp3" type="audio/mpeg">
-    </audio>
-    <div class="track-error"></div>
-  </div>
-
-  <div class="track-item">
-    <div class="track-title">5. Amor De Mis Amores - Paul Mauriat</div>
-    <audio controls preload="none" playsinline>
-      <source src="https://raw.githubusercontent.com/nhut990/files/main/music/Amor%20De%20Mis%20Amores%20-%20Paul%20Mauriat%20-%20YouTube.mp3" type="audio/mpeg">
-    </audio>
-    <div class="track-error"></div>
-  </div>
-
-  <div class="track-item">
-    <div class="track-title">6. A Comme Amour - Richard Clayderman</div>
-    <audio controls preload="none" playsinline>
-      <source src="https://raw.githubusercontent.com/nhut990/files/main/music/A%20Comme%20Amour%20-%20Richard%20Clayderman%20-%20YouTube.mp3" type="audio/mpeg">
-    </audio>
-    <div class="track-error"></div>
-  </div>
-
-  <div class="track-item">
-    <div class="track-title">7. La Isla Bonita - Acoustic Guitar</div>
-    <audio controls preload="none" playsinline>
-      <source src="https://raw.githubusercontent.com/nhut990/files/main/music/LaIslaBonita-AcounticGuitar.mp3" type="audio/mpeg">
-    </audio>
-    <div class="track-error"></div>
-  </div>
-
-  <div class="track-item">
-    <div class="track-title">8. Mariage d'Amour - Richard Clayderman</div>
-    <audio controls preload="none" playsinline>
-      <source src="https://raw.githubusercontent.com/nhut990/files/main/music/Mariage%20d'amour%20-%20Richard%20Clayderman%20-%20YouTube.mp3" type="audio/mpeg">
-    </audio>
-    <div class="track-error"></div>
-  </div>
-
-  <div class="track-item">
-    <div class="track-title">9. El Bimbo - Paul Mauriat</div>
-    <audio controls preload="none" playsinline>
-      <source src="https://raw.githubusercontent.com/nhut990/files/main/music/El%20Bimbo%20-%20Paul%20Mauriat%20-%20YouTube.mp3" type="audio/mpeg">
-    </audio>
-    <div class="track-error"></div>
-  </div>
-
-  <div class="track-item">
-    <div class="track-title">10. Lady Di - Richard Clayderman</div>
-    <audio controls preload="none" playsinline>
-      <source src="https://raw.githubusercontent.com/nhut990/files/main/music/Richard%20Clayderman%20-%20Lady%20Di%20(Official%20Video)%20-%20YouTube.mp3" type="audio/mpeg">
-    </audio>
-    <div class="track-error"></div>
-  </div>
-
-  <div class="track-item">
-    <div class="track-title">11. Diva – Nicholas De Angeils</div>
-    <audio controls preload="none" playsinline>
-      <source src="https://raw.githubusercontent.com/nhut990/files/main/music/Diva%20-%20Nicholas%20De%20Angeils%20-%20YouTube%20(1).mp3" type="audio/mpeg">
-    </audio>
-    <div class="track-error"></div>
-  </div>
-
-  <div class="track-item">
-    <div class="track-title">12. Alla Figaro - Paul Mauriat</div>
-    <audio controls preload="none" playsinline>
-      <source src="https://raw.githubusercontent.com/nhut990/files/main/music/Alla%20Figaro%20-%20Paul%20Mauriat%20-%20YouTube.mp3" type="audio/mpeg">
-    </audio>
-    <div class="track-error"></div>
-  </div>
-
-  <div class="track-item">
-    <div class="track-title">13. Ballade Pour Adeline - Richard Clayderman</div>
-    <audio controls preload="none" playsinline>
-      <source src="https://raw.githubusercontent.com/nhut990/files/main/music/Richard%20Clayderman%20-%20Ballade%20Pour%20Adeline.mp3" type="audio/mpeg">
-    </audio>
-    <div class="track-error"></div>
-  </div>
-
-  <div class="track-item">
-    <div class="track-title">14. Melody of the night</div>
-    <audio controls preload="none" playsinline>
-      <source src="https://raw.githubusercontent.com/nhut990/files/main/music/Melody%20of%20the%20night.mp3" type="audio/mpeg">
-    </audio>
-    <div class="track-error"></div>
-  </div>
-
-  <div class="track-item">
-    <div class="track-title">15. River Flows in You</div>
-    <audio controls preload="none" playsinline>
-      <source src="https://raw.githubusercontent.com/nhut990/files/main/music/River%20Flows%20in%20You.mp3" type="audio/mpeg">
-    </audio>
-    <div class="track-error"></div>
-  </div>
-
-  <div class="track-item">
-    <div class="track-title">16. Windy Hill</div>
-    <audio controls preload="none" playsinline>
-      <source src="https://raw.githubusercontent.com/nhut990/files/main/music/Windy%20hill.mp3" type="audio/mpeg">
-    </audio>
-    <div class="track-error"></div>
-  </div>
-
-  <div class="track-item">
-    <div class="track-title">17. Kiss The Rain</div>
-    <audio controls preload="none"实playsinline>
-      <source src="https://raw.githubusercontent.com/nhut990/files/main/music/Kiss%20The%20Rain.mp3" type="audio/mpeg">
-    </audio>
-    <div class="track-error"></div>
-  </div>
-
-  <div class="track-item">
-    <div class="track-title">18. Les Premiers Sourires de Vanessa - Richard Clayderman</div>
-    <audio controls preload="none" playsinline>
-      <source src="https://raw.githubusercontent.com/nhut990/files/main/music/Richard%20Clayderman%20-%20Les%20Premiers%20Sourires%20de%20Vanessa.mp3" type="audio/mpeg">
-    </audio>
-    <div class="track-error"></div>
-  </div>
-
-  <div class="track-item">
-    <div class="track-title">19. Endless Love</div>
-    <audio controls preload="none" playsinline>
-      <source src="https://raw.githubusercontent.com/nhut990/files/main/music/Endless%20Love.mp3" type="audio/mpeg">
-    </audio>
-    <div class="track-error"></div>
-  </div>
-
-  <!-- ===== BÀI HÁT MỚI THÊM ===== -->
-  <div class="track-item">
-    <div class="track-title">20. 嬉戏</div>
-    <audio controls preload="none" playsinline>
-      <source src="https://raw.githubusercontent.com/nhut990/files/main/music/%E5%AC%89%E6%88%8F.mp3" type="audio/mpeg">
-    </audio>
-    <div class="track-error"></div>
-  </div>
-
-  <!-- ===== TÊN TÁC GIẢ ===== -->
-  <div class="center" style="margin-top:10px;">
-    <span style="color:red;font-size:20px;font-weight:bold;animation:blink 1s infinite;">Đặng Minh Nhựt</span>
-  </div>
-
-  <div class="center" style="margin-bottom:8px;">
-    <a href="https://nhut990.github.io/">Quay về trang chủ</a>
-  </div>
-
-  <footer>© 2025 Nhựt | Powered by GitHub Pages</footer>
-
-  <script>
-    // Lấy tất cả các audio trong các khung .track-item
-    const trackItems = document.querySelectorAll('.track-item');
-    const audioPlayers = [];
-
-    // Hàm xóa highlight ở tất cả khung
-    function clearAllPlaying() {
-      trackItems.forEach(item => item.classList.remove('playing'));
-    }
-
-    trackItems.forEach((item, index) => {
-      const audio = item.querySelector('audio');
-      if (!audio) return;
-      const errorDiv = item.querySelector('.track-error');
-      audioPlayers.push(audio);
-
-      // Khi audio bắt đầu phát -> highlight khung này, xóa highlight khác
-      audio.addEventListener('play', function() {
-        clearAllPlaying();
-        item.classList.add('playing');
-        // Tạm dừng tất cả bài khác (trừ bài hiện tại)
-        audioPlayers.forEach(other => {
-          if (other !== audio && !other.paused) {
-            other.pause();
-          }
-        });
-        // Xóa thông báo lỗi của các bài khác
-        trackItems.forEach((it, idx) => {
-          if (idx !== index) {
-            const err = it.querySelector('.track-error');
-            if (err) err.textContent = '';
-          }
-        });
-      });
-
-      // Khi audio bị tạm dừng (do người dùng hoặc tự động) -> bỏ highlight
-      audio.addEventListener('pause', function() {
-        item.classList.remove('playing');
-      });
-
-      // Khi kết thúc bài -> bỏ highlight và chuyển tiếp
-      audio.addEventListener('ended', function() {
-        item.classList.remove('playing');
-        const nextAudio = audioPlayers[index + 1];
-        if (nextAudio) {
-          nextAudio.play().catch(() => {});
-        }
-        errorDiv.textContent = '';
-      });
-
-      // Khi lỗi tải bài -> bỏ highlight, hiển thị lỗi và chuyển tiếp
-      audio.addEventListener('error', function(e) {
-        item.classList.remove('playing');
-        errorDiv.textContent = '⚠️ Lỗi tải bài. Chuyển bài tiếp theo...';
-        const nextAudio = audioPlayers[index + 1];
-        if (nextAudio) {
-          setTimeout(() => {
-            errorDiv.textContent = '';
-            nextAudio.play().catch(() => {});
-          }, 2000);
-        } else {
-          errorDiv.textContent += ' (Đây là bài cuối cùng)';
-        }
-      });
-    });
-  </script>
+  const list = document.getElementById('list');
+  ITEMS.forEach(it => {
+    const name = fileName(it.s);
+    const row = document.createElement('div');
+    row.className = 'item';
+    row.innerHTML = `
+      <div class="num">${it.n}</div>
+      <div class="title">${it.t}<small>${name}</small></div>
+      <a class="dl" href="${it.s}" download="${name}" target="_blank" rel="noopener">⬇ Tải</a>
+    `;
+    // thêm link nhỏ xem URL gốc (tiện đối chiếu)
+    const srcLink = document.createElement('a');
+    srcLink.className = 'src';
+    srcLink.href = it.s;
+    srcLink.target = '_blank';
+    srcLink.rel = 'noopener';
+    srcLink.textContent = it.s;
+    row.querySelector('.title').appendChild(srcLink);
+    list.appendChild(row);
+  });
+</script>
 </body>
 </html>
