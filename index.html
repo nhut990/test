@@ -172,9 +172,11 @@
     flex-direction: column;
     background: #050608;
     min-width: 0;
+    overflow-y: auto;
   }
   #playerWrap {
     flex: 1;
+    min-height: 220px;
     position: relative;
     display: flex;
     align-items: center;
@@ -247,6 +249,52 @@
     cursor: default;
   }
 
+  /* Custom Link Box ở cuối trang */
+  #customLinkBar {
+    padding: 10px 16px;
+    background: var(--panel-2);
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .custom-link-label {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+  #customUrlInput {
+    flex: 1;
+    min-width: 200px;
+    padding: 8px 11px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 8px;
+    font-size: 13px;
+    outline: none;
+  }
+  #customUrlInput:focus {
+    border-color: var(--accent);
+  }
+  #btnLoadCustom {
+    padding: 8px 14px;
+    background: var(--accent);
+    color: #071018;
+    font-weight: 600;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    white-space: nowrap;
+    transition: opacity 0.15s;
+  }
+  #btnLoadCustom:hover {
+    opacity: 0.9;
+  }
+
   .list-msg {
     color: var(--muted);
     padding: 24px 16px;
@@ -259,17 +307,21 @@
     body { flex-direction: column; }
     #main {
       order: 1;
-      height: 40dvh;
+      max-height: 54dvh;
       flex: none;
+    }
+    #playerWrap {
+      min-height: 170px;
     }
     #sidebar {
       order: 2;
       width: 100%;
       flex: 1;
+      min-height: 0;
       border-right: none;
       border-top: 1px solid var(--border);
     }
-    #nowPlaying {
+    #nowPlaying, #customLinkBar {
       padding: 8px 12px;
     }
     #nowPlayingText {
@@ -291,6 +343,11 @@
       <option value="-1">Chất lượng: Tự động</option>
     </select>
   </div>
+  <div id="customLinkBar">
+    <span class="custom-link-label">Link IPTV:</span>
+    <input type="url" id="customUrlInput" placeholder="Nhập link phát đơn (.m3u8) hoặc link danh sách (.m3u)...">
+    <button id="btnLoadCustom" type="button">Mở link</button>
+  </div>
 </div>
 
 <div id="sidebar">
@@ -309,13 +366,16 @@
 </div>
 
 <script>
-const M3U_URL = 'https://raw.githubusercontent.com/nhut990/All-In-One-IPTV/main/http-iptv.m3u';
+const DEFAULT_M3U_URL = 'https://raw.githubusercontent.com/nhut990/All-In-One-IPTV/main/http-iptv.m3u';
+let activePlaylistUrl = DEFAULT_M3U_URL;
 
 const video = document.getElementById('video');
 const channelList = document.getElementById('channelList');
 const statusEl = document.getElementById('status');
 const nowPlayingText = document.getElementById('nowPlayingText');
 const qualitySelect = document.getElementById('qualitySelect');
+const customUrlInput = document.getElementById('customUrlInput');
+const btnLoadCustom = document.getElementById('btnLoadCustom');
 const countEl = document.getElementById('count');
 const searchInput = document.getElementById('search');
 const groupFilter = document.getElementById('groupFilter');
@@ -539,6 +599,65 @@ function tryNativeVideo(url, name, sessionId) {
   video.play().catch(() => {});
 }
 
+// Kiểm tra xem URL nhập vào có phải file danh sách M3U chứa nhiều kênh không
+async function handleCustomInput(rawInput) {
+  const url = (rawInput || '').trim();
+  if (!url) {
+    showStatus('Vui lòng nhập link IPTV', 'error', 2200);
+    return;
+  }
+
+  const lower = url.toLowerCase().split('?')[0];
+  const looksLikeM3uPlaylist = lower.endsWith('.m3u') || lower.endsWith('.m3u8');
+
+  if (looksLikeM3uPlaylist) {
+    showStatus('Đang kiểm tra link...', 'info', 0);
+    try {
+      const res = await fetch(url, { cache: 'no-store' });
+      if (res.ok) {
+        const text = await res.text();
+        const parsed = parseM3U(text);
+        // Chỉ coi là danh sách thay thế khi có chứa thẻ #EXTINF và >= 2 kênh
+        if (text.includes('#EXTINF:') && parsed.length >= 2) {
+          activePlaylistUrl = url;
+          searchInput.value = '';
+          groupFilter.value = '';
+          applyPlaylistData(parsed);
+          showStatus(`Đã tải danh sách mới (${parsed.length} kênh)`, 'ok', 2500);
+          return;
+        }
+      }
+    } catch {
+      // Nếu không fetch dạng danh sách được (ví dụ master.m3u8 đơn kênh hoặc chặn CORS fetch), phát trực tiếp như luồng đơn
+    }
+  }
+
+  // Phát trực tiếp như link đơn của 1 đài
+  let singleName = 'Luồng trực tiếp';
+  try {
+    const u = new URL(url);
+    const parts = u.pathname.split('/').filter(Boolean);
+    singleName = parts[parts.length - 1] || u.hostname;
+  } catch {}
+
+  document.querySelectorAll('.channel-item').forEach(x => x.classList.remove('active'));
+  playChannel({
+    name: singleName,
+    logo: '',
+    group: 'Link nhập tay',
+    url
+  }, null);
+}
+
+function applyPlaylistData(list) {
+  channels = list;
+  currentChannel = null;
+  const groups = [...new Set(channels.map(c => c.group))].sort();
+  groupFilter.innerHTML = '<option value="">Tất cả nhóm (' + channels.length + ')</option>' +
+    groups.map(g => `<option value="${escapeHtml(g)}">${escapeHtml(g)}</option>`).join('');
+  renderChannels(searchInput.value, groupFilter.value);
+}
+
 video.addEventListener('playing', () => {
   clearTimeout(errorCheckTimer);
   if (currentChannel) {
@@ -561,22 +680,19 @@ qualitySelect.addEventListener('change', () => {
   }
 });
 
-async function loadPlaylist() {
+async function loadPlaylist(playlistUrl = activePlaylistUrl) {
   channelList.innerHTML = '<div class="list-msg">Đang tải danh sách kênh...</div>';
 
   try {
-    const res = await fetch(M3U_URL, { cache: 'no-store' });
+    const res = await fetch(playlistUrl, { cache: 'no-store' });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const text = await res.text();
 
-    channels = parseM3U(text);
-    if (channels.length === 0) throw new Error('Không tìm thấy kênh nào');
+    const parsed = parseM3U(text);
+    if (parsed.length === 0) throw new Error('Không tìm thấy kênh nào');
 
-    const groups = [...new Set(channels.map(c => c.group))].sort();
-    groupFilter.innerHTML = '<option value="">Tất cả nhóm (' + channels.length + ')</option>' +
-      groups.map(g => `<option value="${escapeHtml(g)}">${escapeHtml(g)}</option>`).join('');
-
-    renderChannels(searchInput.value, groupFilter.value);
+    activePlaylistUrl = playlistUrl;
+    applyPlaylistData(parsed);
   } catch (err) {
     channelList.innerHTML = `<div class="list-msg err">Lỗi tải danh sách:<br>${escapeHtml(err.message)}</div>`;
   }
@@ -584,9 +700,13 @@ async function loadPlaylist() {
 
 searchInput.addEventListener('input', () => renderChannels(searchInput.value, groupFilter.value));
 groupFilter.addEventListener('change', () => renderChannels(searchInput.value, groupFilter.value));
-document.getElementById('btnReload').addEventListener('click', loadPlaylist);
+document.getElementById('btnReload').addEventListener('click', () => loadPlaylist(activePlaylistUrl));
+btnLoadCustom.addEventListener('click', () => handleCustomInput(customUrlInput.value));
+customUrlInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') handleCustomInput(customUrlInput.value);
+});
 
-loadPlaylist();
+loadPlaylist(DEFAULT_M3U_URL);
 </script>
 
 </body>
