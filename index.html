@@ -1,640 +1,214 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="vi">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Lịch Việt</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kiểm tra link IPA & dung lượng từ Plist</title>
   <style>
-    :root{
-      --green: #4c8a2f;
-      --light-green: #dff0d8;
-      --accent: #f05a5a;
-      --muted: #888;
-      --bg: #fff;
-      --shadow: rgba(0,0,0,0.12);
-      font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 720px;
+      margin: 32px auto;
+      padding: 0 16px;
+      line-height: 1.5;
+      color: #1f2937;
     }
-    *{box-sizing:border-box}
-    body{
-      margin:0;
-      background:linear-gradient(var(--bg-gradient-start, #f6fbff),var(--bg-gradient-end, #ffffff) 40%);
-      display:flex;
-      justify-content:center;
-      padding:18px;
-      transition: background 0.6s;
-    }
-    .card{
-      width:360px;
-      background:var(--bg);
-      border-radius:8px;
-      box-shadow:0 6px 18px var(--shadow);
-      overflow:hidden;
-      transition: background 0.6s;
-    }
-    .topbar{
-      background:var(--green);
-      color:white;
-      padding:0 12px;
-      transition: background 0.6s;
+    .row {
       display: flex;
-      flex-direction: column;
-      align-items: stretch;
-      justify-content: center;
-      padding-top: 6px;
-      padding-bottom: 6px;
+      gap: 8px;
+      margin-bottom: 12px;
     }
-    .topbar-row{
-      width:100%;
-      display:flex;
-      align-items:flex-start;
-      justify-content:space-between;
-      position: relative;
-      min-height: 90px;
-      gap: 0;
-    }
-    .topbar .month { 
-      font-weight:700; 
-      letter-spacing:0.6px;
-      font-size: 22px;
-      margin-right: 6px;
-      flex: 1 1 0;
-      text-align: left;
-      z-index: 2;
-      align-self: flex-start;
-      padding-top: 5px;
-    }
-    .topbar .today { 
-      font-weight:700; 
-      font-size:18px;
-      opacity:0.95;
-      margin-left: 6px;
-      flex: 1 1 0;
-      text-align: right;
-      z-index: 2;
-      align-self: flex-start;
-      padding-top: 5px;
-    }
-    .weather-center-block {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: flex-start;
-      min-width: 110px;
-      z-index: 3;
-      margin-top: 0;
-      margin-bottom: 0;
-      flex: 0 1 auto;
-      padding-top: 2px;
-    }
-    .weather-title-block {
-      font-size: 15px;
-      font-weight: 600;
-      line-height: 1.1;
-      text-align: center;
-    }
-    .weather-temp-block {
-      font-size: 24px;
-      font-weight: 700;
-      color: #f05a5a;
-      text-align: center;
-      margin-top: 1px;
-      letter-spacing: 1px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 5px;
-    }
-    .weather-extra-block {
-      margin-top: 3px;
+    input[type="url"], input[type="text"] {
+      flex: 1;
+      padding: 10px 12px;
       font-size: 14px;
-      color: #333;
-      text-align: center;
-      font-weight: 500;
-      width: 100%;
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
     }
-    .weather-desc-block {
-      margin-top: 6px;
-      padding: 3px 20px;
-      border-radius: 16px;
-      background: var(--accent);
-      color: #fff;
-      font-size: 16px;
+    button {
+      padding: 10px 16px;
+      font-size: 14px;
       font-weight: 600;
-      text-align: center;
-      min-width: 90px;
-      max-width: 200px;
-      display: inline-block;
-      transition: background 0.4s;
-      box-shadow: 0 1px 6px rgba(0,0,0,0.07);
-      word-break: break-word;
+      border: none;
+      border-radius: 8px;
+      background: #2563eb;
+      color: #fff;
+      cursor: pointer;
     }
-    .hero{
-      padding:18px;
-      text-align:center;
-      background:
-        radial-gradient(circle at 20% 30%, rgba(255,255,255,0.6), rgba(255,255,255,0) 30%),
-        linear-gradient(var(--hero-gradient-start, #f8fbff),var(--hero-gradient-end, #ffffff));
-      transition: background 0.6s;
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
     }
-    .day-num{
-      font-size:140px;
-      line-height:0.85;
-      color:var(--green);
-      text-shadow: 0 4px 0 rgba(0,0,0,0.06);
-      font-weight:800;
-      margin:0;
-      transition: color 0.6s;
+    .box {
+      margin-top: 16px;
+      padding: 14px;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      background: #f8fafc;
+      word-break: break-all;
     }
-    .weekday{
-      font-size:20px;
-      font-weight:700;
-      color:var(--accent);
-      margin-top:6px;
-      transition: color 0.6s;
+    .error {
+      color: #b91c1c;
+      background: #fef2f2;
+      border-color: #fecaca;
     }
-    .lunar-festival{
-      color: var(--accent);
-      font-weight:600;
-      margin-top:6px;
-      transition: color 0.6s;
-    }
-    .quote{
-      margin-top:14px;
-      color:var(--accent);
-      font-size:15px;
-      padding:0 6px;
-      font-style: italic;
-      transition: color 0.6s;
-    }
-    .info-row{
-      display:flex;
-      padding:12px 14px;
-      gap:32px;
-      align-items:center;
-      justify-content:space-between;
-    }
-    .left, .right { width:44%; }
-    .label{ font-size:14px; color:var(--muted) }
-    .big-center{
-      width:88px;
-      height:88px;
-      border-radius:50%;
-      background:var(--light-green);
-      display:flex;
-      align-items:center;
-      justify-content:center;
-      flex-direction:column;
-      box-shadow:0 2px 6px rgba(0,0,0,0.06);
-      transition: background 0.6s;
-    }
-    .big-center .num{ font-size:34px; color:var(--green); font-weight:700 }
-    .big-center .txt{ font-size:13px; color:var(--green); margin-top:4px; font-weight:600 }
-    .time-now{ font-size:20px; font-weight:700; color: var(--accent) }
-    .canchi{ font-size:14px; color:#2e7d32; font-weight:700 }
-    .footer-bar{
-      background:var(--green);
-      color:white;
-      padding:8px 12px;
-      font-weight:700;
-      font-size:14px;
-      text-align:center;
-      transition: background 0.6s;
-    }
-    #tzInfo { display: none; }
-    @media (max-width:420px){
-      .card{ width:320px }
-      .day-num{ font-size:120px }
-      .info-row{ gap:16px; }
-      .topbar-row { min-height: 110px; }
-      .weather-center-block .weather-title-block { font-size:13px; }
-      .weather-center-block .weather-temp-block { font-size:19px; }
-      .weather-desc-block { max-width: 140px; font-size:13px; padding: 3px 7px;}
-      .weather-extra-block { font-size:12px; }
+    label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: #475569;
+      margin-bottom: 8px;
     }
   </style>
 </head>
 <body>
-  <div class="card" role="application" aria-label="Lịch ngày">
-    <div class="topbar">
-      <div class="topbar-row">
-        <div class="month" id="monthLabel"></div>
-        <div class="weather-center-block">
-          <span class="weather-title-block">Thời tiết<br>Đức Hoà</span>
-          <span class="weather-temp-block" id="weatherDeg">--</span>
-          <div class="weather-extra-block">
-            <span id="weatherFeel">Cảm giác như: --</span>
-            <span id="weatherHumidity">Độ ẩm: --</span>
-          </div>
-          <span class="weather-desc-block" id="weatherDesc">--</span>
-        </div>
-        <div class="today">Hôm nay</div>
-      </div>
-    </div>
-    <div class="hero">
-      <p class="day-num" id="dayNumber"></p>
-      <div class="weekday" id="weekdayText"></div>
-      <div class="lunar-festival" id="lunarFestival"></div>
-      <div class="quote" id="quote"></div>
-    </div>
-    <div class="info-row">
-      <div class="left">
-        <div class="label">● Ngày (Can Chi)</div>
-        <div style="margin-top:6px">
-          <div style="font-size:18px; font-weight:700; color:#1565c0" id="canChiDay"></div>
-        </div>
-      </div>
-      <div style="display:flex;align-items:center;flex-direction:column;gap:8px;">
-        <div class="big-center">
-          <div class="num" id="lunarDay"></div>
-          <div class="txt" id="lunarDayTxt"></div>
-        </div>
-      </div>
-      <div class="right">
-        <div class="label">Tháng</div>
-        <div style="margin-top:6px">
-          <div style="font-size:18px; font-weight:700; color:#ff9800" id="lunarMonthText"></div>
-        </div>
-      </div>
-    </div>
-    <div class="info-row" style="padding-top:0;">
-      <div class="left">
-        <div class="label">Giờ</div>
-        <div class="time-now" id="timeNow"></div>
-      </div>
-      <div style="width:48%"></div>
-      <div class="right" style="text-align:right">
-        <div class="label">Năm</div>
-        <div class="canchi" id="lunarYearText"></div>
-      </div>
-    </div>
-    <div class="footer-bar">
-      Made by Minh Nhựt
-    </div>
-    <div id="tzInfo"></div>
+  <h2>Đọc link IPA & tính dung lượng (MB) từ file .plist</h2>
+
+  <div class="row">
+    <input
+      id="plistUrl"
+      type="url"
+      placeholder="Dán link file .plist vào đây..."
+      value="https://github.com/nhut990/files/releases/download/V1_plist4/Telegram_13.5.plist"
+    />
+    <button id="checkBtn" type="button">Kiểm tra</button>
   </div>
-<script>
-let serverDate = null;
-let serverOffset = 0;
-let usedTimeSource = 'internet';
 
-const COLOR_SCHEMES = [
-  {
-    "--green": "#c62828", "--light-green": "#ffebee", "--accent": "#fbc02d",
-    "--muted": "#888", "--bg": "#fff", "--shadow": "rgba(198,40,40,0.12)",
-    "--bg-gradient-start": "#ffd6d6", "--bg-gradient-end": "#fff8f0",
-    "--hero-gradient-start": "#fff8f0", "--hero-gradient-end": "#ffd6d6"
-  },
-  {
-    "--green": "#1565c0", "--light-green": "#e3f2fd", "--accent": "#f57c00",
-    "--muted": "#888", "--bg": "#fff", "--shadow": "rgba(21,101,192,0.12)",
-    "--bg-gradient-start": "#e3f2fd", "--bg-gradient-end": "#ffffff",
-    "--hero-gradient-start": "#f8fbff", "--hero-gradient-end": "#e3f2fd"
-  },
-  {
-    "--green": "#388e3c", "--light-green": "#c8e6c9", "--accent": "#f05a5a",
-    "--muted": "#888", "--bg": "#fff", "--shadow": "rgba(56,142,60,0.12)",
-    "--bg-gradient-start": "#dff0d8", "--bg-gradient-end": "#fff",
-    "--hero-gradient-start": "#f8fbff", "--hero-gradient-end": "#dff0d8"
-  },
-  {
-    "--green": "#7b1fa2", "--light-green": "#f3e5f5", "--accent": "#ffb300",
-    "--muted": "#888", "--bg": "#fff", "--shadow": "rgba(123,31,162,0.12)",
-    "--bg-gradient-start": "#f3e5f5", "--bg-gradient-end": "#fff",
-    "--hero-gradient-start": "#f3e5f5", "--hero-gradient-end": "#fff"
-  },
-  {
-    "--green": "#009688", "--light-green": "#e0f7fa", "--accent": "#ff5722",
-    "--muted": "#888", "--bg": "#fff", "--shadow": "rgba(0,150,136,0.12)",
-    "--bg-gradient-start": "#e0f7fa", "--bg-gradient-end": "#fff",
-    "--hero-gradient-start": "#e0f7fa", "--hero-gradient-end": "#fff"
-  }
-];
+  <label>
+    <input id="useProxy" type="checkbox" />
+    Dùng CORS Proxy nếu trình duyệt chặn CORS (nhập prefix proxy bên dưới)
+  </label>
 
-const QUOTES = [
-  "Tha thứ cho sự oán thù là đã tự chữa vết thương của lòng mình.",
-  "Cuộc sống là chuỗi ngày kiên trì, không bỏ cuộc.",
-  "Hạnh phúc là biết đủ.",
-  "Thành công bắt đầu từ ý chí.",
-  "Mỗi ngày là một khởi đầu mới.",
-  "Không có áp lực, không có kim cương.",
-  "Đường dài mới biết ngựa hay.",
-  "Chỉ có hành động mới tạo ra kết quả.",
-  "Kiên trì là chìa khóa của thành công.",
-  "Chẳng có gì là không thể!",
-  "Cơ hội chỉ đến với ai luôn sẵn sàng.",
-  "Thành công không dành cho người lười biếng.",
-  "Muốn đi nhanh hãy đi một mình, muốn đi xa hãy đi cùng nhau.",
-  "Thất bại là mẹ thành công.",
-  "Giá trị lớn nhất của con người là lòng kiên nhẫn.",
-  "Hãy sống như ngày mai không tồn tại.",
-  "Thời gian là vàng bạc.",
-  "Chỉ cần bạn không bỏ cuộc, bạn sẽ thành công.",
-  "Niềm tin là sức mạnh lớn nhất.",
-  "Hãy làm việc mình yêu thích, thành công sẽ đến.",
-  "Đừng sợ thất bại, hãy sợ không thử.",
-  "Lựa chọn hôm nay quyết định tương lai ngày mai.",
-  "Mỗi thử thách là một cơ hội.",
-  "Cuộc sống là món quà, hãy tận hưởng.",
-  "Biết ơn là cách sống hạnh phúc.",
-  "Đừng chờ cơ hội, hãy tạo ra nó.",
-  "Kiên định là chìa khóa mở cánh cửa thành công.",
-  "Giấc mơ không có hạn sử dụng.",
-  "Học hỏi mỗi ngày để phát triển.",
-  "Hãy sống bằng cả trái tim và lý trí."
-];
+  <div class="row">
+    <input
+      id="proxyPrefix"
+      type="text"
+      value="https://corsproxy.io/?"
+      placeholder="Ví dụ: https://corsproxy.io/? hoặc https://proxy-cua-ban/?url="
+    />
+  </div>
 
-const colorIdx = Math.floor(Math.random() * COLOR_SCHEMES.length);
-const quoteIdx = Math.floor(Math.random() * QUOTES.length);
+  <div id="result" class="box" style="display: none;"></div>
 
-function applyColorScheme(scheme){
-  for(let key in scheme){
-    document.documentElement.style.setProperty(key, scheme[key]);
-  }
-}
+  <script>
+    const plistInput = document.getElementById("plistUrl");
+    const useProxyCheckbox = document.getElementById("useProxy");
+    const proxyPrefixInput = document.getElementById("proxyPrefix");
+    const checkBtn = document.getElementById("checkBtn");
+    const resultBox = document.getElementById("result");
 
-async function syncTimeFromInternet(){
-  try{
-    const res = await fetch('https://worldtimeapi.org/api/ip',{cache:'no-store'});
-    if(!res.ok) throw new Error('HTTP '+res.status);
-    const data = await res.json();
-    serverDate = new Date(data.datetime);
-    serverOffset = serverDate.getTime() - Date.now();
-    usedTimeSource = 'internet';
-    document.getElementById('tzInfo').textContent = 'Giờ đồng bộ: Internet (' + (data.timezone || 'worldtimeapi') + ')';
-  }catch(err){
-    serverDate = new Date();
-    serverOffset = 0;
-    usedTimeSource = 'local';
-    document.getElementById('tzInfo').textContent = 'Giờ đồng bộ: Hệ thống (fallback)';
-  }
-}
-function now(){
-  return new Date(Date.now() + serverOffset);
-}
-function INT(d){ return Math.floor(d); }
-function jdFromDate(dd, mm, yy){
-  let a = INT((14 - mm) / 12);
-  let y = yy + 4800 - a;
-  let m = mm + 12 * a - 3;
-  let jd = dd + INT((153*m + 2)/5) + 365*y + INT(y/4) - INT(y/100) + INT(y/400) - 32045;
-  if (jd < 2299161){
-    jd = dd + INT((153*m + 2)/5) + 365*y + INT(y/4) - 32083;
-  }
-  return jd;
-}
-function jdToDate(jd){
-  let a, b, c, d, e, m;
-  if (jd > 2299160){
-    let alpha = INT((jd - 1867216.25)/36524.25);
-    a = jd + 1 + alpha - INT(alpha/4);
-  } else a = jd;
-  b = a + 1524;
-  c = INT((b - 122.1)/365.25);
-  d = INT(365.25 * c);
-  e = INT((b - d)/30.6001);
-  let day = b - d - INT(30.6001 * e);
-  let month = e < 14 ? e - 1 : e - 13;
-  let year = month > 2 ? c - 4716 : c - 4715;
-  return [day, month, year];
-}
-function NewMoon(k){
-  let T = k/1236.85;
-  let T2 = T*T;
-  let T3 = T2*T;
-  let dr = Math.PI/180;
-  let Jd1 = 2415020.75933 + 29.53058868*k + 0.0001178*T2 - 0.000000155*T3;
-  Jd1 += 0.00033 * Math.sin((166.56 + 132.87*T - 0.009173*T2)*dr);
-  let M = 359.2242 + 29.10535608*k - 0.0000333*T2 - 0.00000347*T3;
-  let Mpr = 306.0253 + 385.81691806*k + 0.0107306*T2 + 0.00001236*T3;
-  let F = 21.2964 + 390.67050646*k - 0.0016528*T2 - 0.00000239*T3;
-  let C1 = (0.1734 - 0.000393*T) * Math.sin(M*dr) + 0.0021 * Math.sin(2*dr*M);
-  C1 -= 0.4068 * Math.sin(Mpr*dr) + 0.0161 * Math.sin(dr*2*Mpr);
-  C1 -= 0.0004 * Math.sin(dr*3*Mpr);
-  C1 += 0.0104 * Math.sin(dr*2*F) - 0.0051 * Math.sin(dr*(M + Mpr));
-  C1 -= 0.0074 * Math.sin(dr*(M - Mpr)) + 0.0004 * Math.sin(dr*(2*F + M));
-  C1 -= 0.0004 * Math.sin(dr*(2*F - M)) - 0.0006 * Math.sin(dr*(2*F + Mpr));
-  C1 += 0.0010 * Math.sin(dr*(2*F - Mpr)) + 0.0005 * Math.sin(dr*(2*Mpr + M));
-  let deltaT;
-  if (T < -11) deltaT = 0.001 + 0.000839*T + 0.0002261*T2 - 0.00000845*T3 - 0.000000081*T*T3;
-  else deltaT = -0.000278 + 0.000265*T + 0.000262*T2;
-  let JdNew = Jd1 + C1 - deltaT;
-  return JdNew;
-}
-function getNewMoonDay(k, timeZone){
-  return INT(NewMoon(k) + 0.5 + timeZone/24.0);
-}
-function SunLongitude(jdn, timeZone){
-  let T = (jdn - 2451545.0 - timeZone/24.0) / 36525;
-  let T2 = T*T;
-  let dr = Math.PI/180;
-  let M = 357.52910 + 35999.05030*T - 0.0001559*T2 - 0.00000048*T*T2;
-  let L0 = 280.46645 + 36000.76983*T + 0.0003032*T2;
-  let DL = (1.914600 - 0.004817*T - 0.000014*T2)*Math.sin(dr*M);
-  DL += (0.019993 - 0.000101*T)*Math.sin(dr*2*M) + 0.000290*Math.sin(dr*3*M);
-  let L = L0 + DL;
-  L = L*dr;
-  L = L - Math.PI*2*(INT(L/(Math.PI*2)));
-  return INT(L / Math.PI * 6);
-}
-function getLunarMonth11(yy, timeZone){
-  let off = jdFromDate(31, 12, yy) - 2415021;
-  let k = INT(off / 29.530588853);
-  let nm = getNewMoonDay(k, timeZone);
-  let sunLong = SunLongitude(nm, timeZone);
-  if (sunLong >= 9) nm = getNewMoonDay(k-1, timeZone);
-  return nm;
-}
-function getLeapMonthOffset(a11, timeZone){
-  let k = INT((a11 - 2415021.076998695) / 29.530588853 + 0.5);
-  let last = 0;
-  let i = 1;
-  let arc = SunLongitude(getNewMoonDay(k + i, timeZone), timeZone);
-  do{
-    last = arc;
-    i++;
-    arc = SunLongitude(getNewMoonDay(k + i, timeZone), timeZone);
-  } while (arc != last && i < 14);
-  return i - 1;
-}
-function convertSolar2Lunar(dd, mm, yy, timeZone){
-  let dayNumber = jdFromDate(dd, mm, yy);
-  let k = INT((dayNumber - 2415021.076998695) / 29.530588853);
-  let monthStart = getNewMoonDay(k+1, timeZone);
-  if (monthStart > dayNumber){
-    monthStart = getNewMoonDay(k, timeZone);
-  }
-  let a11 = getLunarMonth11(yy, timeZone);
-  let b11 = a11;
-  let lunarYear;
-  if (a11 >= monthStart){
-    lunarYear = yy;
-    a11 = getLunarMonth11(yy-1, timeZone);
-  } else {
-    lunarYear = yy+1;
-    b11 = getLunarMonth11(yy+1, timeZone);
-  }
-  let lunarDay = dayNumber - monthStart + 1;
-  let diff = INT((monthStart - a11)/29);
-  let lunarLeap = 0;
-  let lunarMonth = diff + 11;
-  if (b11 - a11 > 365){
-    let leapMonthDiff = getLeapMonthOffset(a11, timeZone);
-    if (diff >= leapMonthDiff){
-      lunarMonth = diff + 10;
-      if (diff == leapMonthDiff) lunarLeap = 1;
+    function buildUrl(targetUrl) {
+      if (!useProxyCheckbox.checked) return targetUrl;
+      const prefix = proxyPrefixInput.value.trim();
+      if (!prefix) return targetUrl;
+      return prefix + encodeURIComponent(targetUrl);
     }
-  }
-  if (lunarMonth > 12) lunarMonth -= 12;
-  return {day: lunarDay, month: lunarMonth, year: lunarYear, leap: lunarLeap};
-}
-const CAN = ['Giáp','Ất','Bính','Đinh','Mậu','Kỷ','Canh','Tân','Nhâm','Quý'];
-const CHI = ['Tý','Sửu','Dần','Mão','Thìn','Tỵ','Ngọ','Mùi','Thân','Dậu','Tuất','Hợi'];
-function getCanChiDay(jd){
-  let can = CAN[(jd + 9) % 10];
-  let chi = CHI[(jd + 1) % 12];
-  return can + ' ' + chi;
-}
-function getCanChiMonth(lunarMonth, lunarYear){
-  let index = (lunarYear*12 + lunarMonth + 3) % 10;
-  return CAN[index] + ' ' + CHI[(lunarMonth+1)%12];
-}
-function getCanChiYear(lunarYear){
-  return CAN[(lunarYear + 6) % 10] + ' ' + CHI[(lunarYear + 8) % 12];
-}
-const WEEKDAY_VN = ['Chủ Nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'];
-function getFestival(dd, mm, yy, lunar) {
-  if (dd === 1 && mm === 1) return "Tết Dương Lịch";
-  if (dd === 30 && mm === 4) return "Giải phóng miền Nam";
-  if (dd === 1 && mm === 5) return "Quốc tế Lao động";
-  if (dd === 2 && mm === 9) return "Quốc khánh";
-  if (lunar.month === 1 && lunar.day === 1) return "Tết Nguyên Đán";
-  if (lunar.month === 1 && lunar.day === 15) return "Rằm tháng Giêng";
-  if (lunar.month === 5 && lunar.day === 5) return "Tết Đoan Ngọ";
-  if (lunar.month === 7 && lunar.day === 15) return "Lễ Vu Lan";
-  if (lunar.month === 8 && lunar.day === 15) return "Tết Trung Thu";
-  if (lunar.month === 9 && lunar.day === 9) return "Tết Trùng Cửu";
-  return "";
-}
-function lunarMonthToText(month) {
-  return 'th-' + month;
-}
-function updateAll(){
-  const d = now();
-  const dd = d.getDate();
-  const mm = d.getMonth()+1;
-  const yy = d.getFullYear();
-  const lunar = convertSolar2Lunar(dd, mm, yy, 7);
-  document.getElementById('dayNumber').textContent = String(dd).padStart(2,'0');
-  document.getElementById('monthLabel').textContent = mm + '/' + yy;
-  document.getElementById('weekdayText').textContent = WEEKDAY_VN[d.getDay()].toUpperCase();
-  const hh = String(d.getHours()).padStart(2,'0');
-  const mi = String(d.getMinutes()).padStart(2,'0');
-  const ss = String(d.getSeconds()).padStart(2,'0');
-  document.getElementById('timeNow').textContent = hh + ':' + mi + ':' + ss;
-  document.getElementById('lunarDay').textContent = lunar.day;
-  document.getElementById('lunarDayTxt').textContent = lunarMonthToText(lunar.month);
-  document.getElementById('lunarMonthText').textContent = getCanChiMonth(lunar.month, lunar.year);
-  document.getElementById('canChiDay').textContent = getCanChiDay(jdFromDate(dd, mm, yy));
-  document.getElementById('lunarYearText').textContent = getCanChiYear(lunar.year);
-  let festival = getFestival(dd, mm, yy, lunar);
-  document.getElementById('lunarFestival').textContent = festival;
-  if (updateAll.firstRun) {
-    document.getElementById('quote').textContent = QUOTES[quoteIdx];
-    updateAll.firstRun = false;
-  }
-}
-updateAll.firstRun = true;
 
-applyColorScheme(COLOR_SCHEMES[colorIdx]);
+    // Tìm <key>url</key> nằm sau <string>software-package</string> trong XML plist
+    function extractIpaUrlFromPlistXml(xmlText) {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(xmlText, "application/xml");
+      if (doc.querySelector("parsererror")) {
+        throw new Error("Không parse được nội dung XML của file .plist.");
+      }
 
-// ==========================================
-// CẤU HÌNH THỜI TIẾT
-// ==========================================
-const LAT = 10.9226902;
-const LON = 106.4386492;
-const WORKER_URL = 'https://thoi-tiet.nhut990.workers.dev/';
-let lastWeatherUpdate = 0;
+      const strings = Array.from(doc.getElementsByTagName("string"));
+      const pkgNode = strings.find((el) => el.textContent.trim() === "software-package");
+      if (!pkgNode) {
+        throw new Error("Không tìm thấy <string>software-package</string> trong file .plist.");
+      }
 
-// Màu sắc cho từng loại thời tiết (Mapping đầy đủ mã WeatherAPI)
-const WEATHER_COLORS = (() => {
-  const map = {};
-  const add = (codes, color) => codes.forEach(c => map[c] = color);
+      // Trong cấu trúc chuẩn, <key>url</key> và <string>LINK_IPA</string> nằm trong cùng <dict>
+      const dictNode = pkgNode.parentElement;
+      if (dictNode) {
+        const keys = Array.from(dictNode.getElementsByTagName("key"));
+        const urlKey = keys.find((k) => k.textContent.trim() === "url");
+        if (urlKey && urlKey.nextElementSibling && urlKey.nextElementSibling.tagName === "string") {
+          return urlKey.nextElementSibling.textContent.trim();
+        }
+      }
 
-  add([1000], "#fbc02d");                                   // Trời quang / Nắng
-  add([1003, 1006, 1009], "#90caf9");                       // Có mây / Nhiều mây
-  add([1012, 1030, 1135, 1147], "#b0bec5");                 // Sương mù
-  add([1015, 1048, 1051, 1054, 1057, 1060, 1063,
-       1150, 1153, 1180, 1183, 1186, 1189, 1192, 1195,
-       1240, 1243, 1246], "#4fc3f7");                       // Mưa / Mưa phùn
-  add([1036, 1039, 1042, 1045, 1168, 1171], "#4fc3f7");     // Mưa phùn
-  add([1198, 1201], "#4fc3f7");                             // Mưa băng giá
-  add([1027, 1087, 1273, 1276, 1279, 1282], "#7e57c2");     // Giông bão
-  add([1018, 1021, 1024, 1066, 1069, 1072, 1114, 1117,
-       1204, 1207, 1210, 1213, 1216, 1219, 1222, 1225,
-       1237, 1249, 1252, 1255, 1258, 1261, 1264], "#b2ebf2"); // Tuyết / Mưa tuyết
-  return map;
-})();
-
-function renderWeather(data) {
-  const c = data.current;
-  document.getElementById('weatherDeg').innerHTML = `<span>🌡️</span>${Math.round(c.temp_c)}°C`;
-  document.getElementById('weatherFeel').innerHTML = `Cảm giác như: <span>🌡️</span>${Math.round(c.feelslike_c)}°C`;
-  document.getElementById('weatherHumidity').innerHTML = `Độ ẩm: <span>💧</span>${c.humidity}%`;
-  
-  const descBlock = document.getElementById('weatherDesc');
-  let text = c.condition.text || "";
-  descBlock.textContent = text.charAt(0).toUpperCase() + text.slice(1);
-  descBlock.style.background = WEATHER_COLORS[c.condition.code] || "#9e9e9e";
-}
-
-async function updateWeather(){
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 8000); // Timeout 8 giây
-
-  const descBlock = document.getElementById('weatherDesc');
-  if (!lastWeatherUpdate) descBlock.textContent = "Đang tải...";
-
-  try {
-    // Gọi qua Cloudflare Worker
-    const api = `${WORKER_URL}?lat=${LAT}&lon=${LON}`;
-    const res = await fetch(api, { cache: 'no-store', signal: controller.signal });
-    
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const data = await res.json();
-    
-    renderWeather(data);
-    lastWeatherUpdate = Date.now();
-
-  } catch (e) {
-    console.warn('[Weather API Error]', e);
-    if (!lastWeatherUpdate) {
-      descBlock.textContent = "Không tải được";
-      descBlock.style.background = "#9e9e9e";
+      throw new Error("Không tìm thấy thẻ <string> chứa link IPA sau software-package.");
     }
-  } finally {
-    clearTimeout(timer);
-  }
-}
 
-// Tự động cập nhật thời tiết khi người dùng mở lại tab (sau 1 phút)
-document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && Date.now() - lastWeatherUpdate > 60000) {
-    updateWeather();
-  }
-});
+    async function getFileSizeBytes(ipaUrl) {
+      // Thử HEAD trước để không tải file
+      let res = await fetch(buildUrl(ipaUrl), { method: "HEAD" });
+      let len = res.headers.get("content-length");
 
-(async function main(){
-  await syncTimeFromInternet();
-  updateAll();
-  updateWeather();
-  
-  setInterval(updateAll, 1000);
-  setInterval(syncTimeFromInternet, 10 * 60 * 1000);
-  setInterval(updateWeather, 8 * 60 * 1000); // Cập nhật weather mỗi 8 phút
-})();
-</script>
+      // Một số server/proxy không trả Content-Length cho HEAD -> thử GET Range 0-0
+      if (!len) {
+        res = await fetch(buildUrl(ipaUrl), {
+          method: "GET",
+          headers: { Range: "bytes=0-0" }
+        });
+        const contentRange = res.headers.get("content-range"); // dạng: bytes 0-0/12345678
+        if (contentRange && contentRange.includes("/")) {
+          len = contentRange.split("/")[1];
+        } else {
+          len = res.headers.get("content-length");
+        }
+        // Đóng body nếu có để tránh tải dư
+        if (res.body) {
+          try { await res.body.cancel(); } catch (_) {}
+        }
+      }
+
+      const bytes = Number(len);
+      if (!Number.isFinite(bytes) || bytes <= 0) {
+        throw new Error("Không đọc được kích thước file (server/proxy không trả Content-Length hoặc bị chặn CORS).");
+      }
+      return bytes;
+    }
+
+    function showError(msg) {
+      resultBox.style.display = "block";
+      resultBox.className = "box error";
+      resultBox.innerHTML = `<strong>Lỗi:</strong> ${msg}`;
+    }
+
+    function showSuccess(ipaUrl, bytes) {
+      const mbBinary = (bytes / (1024 * 1024)).toFixed(2); // MiB -> chuẩn hiển thị MB trên máy tính/iOS
+      const mbDecimal = (bytes / 1000000).toFixed(2);    // MB thập phân (1 MB = 1,000,000 bytes)
+      resultBox.style.display = "block";
+      resultBox.className = "box";
+      resultBox.innerHTML = `
+        <div><strong>Link IPA tìm thấy:</strong> <a href="${ipaUrl}" target="_blank" rel="noopener">${ipaUrl}</a></div>
+        <div style="margin-top: 8px;"><strong>Dung lượng:</strong> ${mbBinary} MB (hệ 1024) &bull; ${mbDecimal} MB (hệ 1000)</div>
+        <div style="margin-top: 4px; color: #64748b; font-size: 13px;">Chi tiết: ${bytes.toLocaleString("en-US")} bytes</div>
+      `;
+    }
+
+    checkBtn.addEventListener("click", async () => {
+      const plistUrl = plistInput.value.trim();
+      if (!plistUrl) {
+        showError("Vui lòng nhập link file .plist.");
+        return;
+      }
+
+      checkBtn.disabled = true;
+      resultBox.style.display = "block";
+      resultBox.className = "box";
+      resultBox.textContent = "Đang tải và phân tích file .plist...";
+
+      try {
+        const plistRes = await fetch(buildUrl(plistUrl));
+        if (!plistRes.ok) {
+          throw new Error(`Không tải được file .plist (HTTP ${plistRes.status}).`);
+        }
+        const xmlText = await plistRes.text();
+        const ipaUrl = extractIpaUrlFromPlistXml(xmlText);
+
+        resultBox.textContent = "Đã tìm thấy link IPA, đang lấy dung lượng...";
+        const bytes = await getFileSizeBytes(ipaUrl);
+        showSuccess(ipaUrl, bytes);
+      } catch (err) {
+        showError(err.message || "Đã xảy ra lỗi không xác định.");
+      } finally {
+        checkBtn.disabled = false;
+      }
+    });
+  </script>
 </body>
 </html>
