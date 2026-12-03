@@ -3,212 +3,78 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Kiểm tra link IPA & dung lượng từ Plist</title>
+  <title>Check IPA & MB</title>
   <style>
-    body {
-      font-family: system-ui, -apple-system, sans-serif;
-      max-width: 720px;
-      margin: 32px auto;
-      padding: 0 16px;
-      line-height: 1.5;
-      color: #1f2937;
-    }
-    .row {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-    input[type="url"], input[type="text"] {
-      flex: 1;
-      padding: 10px 12px;
-      font-size: 14px;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-    }
-    button {
-      padding: 10px 16px;
-      font-size: 14px;
-      font-weight: 600;
-      border: none;
-      border-radius: 8px;
-      background: #2563eb;
-      color: #fff;
-      cursor: pointer;
-    }
-    button:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-    }
-    .box {
-      margin-top: 16px;
-      padding: 14px;
-      border: 1px solid #e2e8f0;
-      border-radius: 10px;
-      background: #f8fafc;
-      word-break: break-all;
-    }
-    .error {
-      color: #b91c1c;
-      background: #fef2f2;
-      border-color: #fecaca;
-    }
-    label {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 13px;
-      color: #475569;
-      margin-bottom: 8px;
-    }
+    body { font-family: system-ui, sans-serif; max-width: 680px; margin: 24px auto; padding: 0 16px; }
+    .row { display: flex; gap: 8px; }
+    input { flex: 1; padding: 10px; font-size: 14px; border: 1px solid #ccc; border-radius: 8px; }
+    button { padding: 10px 16px; font-size: 14px; font-weight: 600; border: 0; border-radius: 8px; background: #2563eb; color: #fff; }
+    .box { margin-top: 16px; padding: 12px; border: 1px solid #ddd; border-radius: 8px; background: #f8fafc; word-break: break-all; }
+    .err { color: #b91c1c; background: #fef2f2; border-color: #fecaca; }
   </style>
 </head>
 <body>
-  <h2>Đọc link IPA & tính dung lượng (MB) từ file .plist</h2>
-
+  <h3>Lấy link IPA & dung lượng MB từ .plist</h3>
   <div class="row">
-    <input
-      id="plistUrl"
-      type="url"
-      placeholder="Dán link file .plist vào đây..."
-      value="https://github.com/nhut990/files/releases/download/V1_plist4/Telegram_13.5.plist"
-    />
-    <button id="checkBtn" type="button">Kiểm tra</button>
+    <input id="plistUrl" type="url" value="https://github.com/nhut990/files/releases/download/V1_plist4/Telegram_13.5.plist" />
+    <button id="btn" type="button">Kiểm tra</button>
   </div>
-
-  <label>
-    <input id="useProxy" type="checkbox" />
-    Dùng CORS Proxy nếu trình duyệt chặn CORS (nhập prefix proxy bên dưới)
-  </label>
-
-  <div class="row">
-    <input
-      id="proxyPrefix"
-      type="text"
-      value="https://corsproxy.io/?"
-      placeholder="Ví dụ: https://corsproxy.io/? hoặc https://proxy-cua-ban/?url="
-    />
-  </div>
-
-  <div id="result" class="box" style="display: none;"></div>
+  <div id="out" class="box" style="display:none;"></div>
 
   <script>
-    const plistInput = document.getElementById("plistUrl");
-    const useProxyCheckbox = document.getElementById("useProxy");
-    const proxyPrefixInput = document.getElementById("proxyPrefix");
-    const checkBtn = document.getElementById("checkBtn");
-    const resultBox = document.getElementById("result");
+    const WORKER = "https://plist.anlevan2026090.workers.dev/?url=";
+    const out = document.getElementById("out");
+    const btn = document.getElementById("btn");
 
-    function buildUrl(targetUrl) {
-      if (!useProxyCheckbox.checked) return targetUrl;
-      const prefix = proxyPrefixInput.value.trim();
-      if (!prefix) return targetUrl;
-      return prefix + encodeURIComponent(targetUrl);
+    function show(html, isErr = false) {
+      out.style.display = "block";
+      out.className = isErr ? "box err" : "box";
+      out.innerHTML = html;
     }
 
-    // Tìm <key>url</key> nằm sau <string>software-package</string> trong XML plist
-    function extractIpaUrlFromPlistXml(xmlText) {
-      const parser = new DOMParser();
-      const doc = parser.parseFromString(xmlText, "application/xml");
-      if (doc.querySelector("parsererror")) {
-        throw new Error("Không parse được nội dung XML của file .plist.");
-      }
-
-      const strings = Array.from(doc.getElementsByTagName("string"));
-      const pkgNode = strings.find((el) => el.textContent.trim() === "software-package");
-      if (!pkgNode) {
-        throw new Error("Không tìm thấy <string>software-package</string> trong file .plist.");
-      }
-
-      // Trong cấu trúc chuẩn, <key>url</key> và <string>LINK_IPA</string> nằm trong cùng <dict>
-      const dictNode = pkgNode.parentElement;
-      if (dictNode) {
-        const keys = Array.from(dictNode.getElementsByTagName("key"));
-        const urlKey = keys.find((k) => k.textContent.trim() === "url");
-        if (urlKey && urlKey.nextElementSibling && urlKey.nextElementSibling.tagName === "string") {
-          return urlKey.nextElementSibling.textContent.trim();
-        }
-      }
-
-      throw new Error("Không tìm thấy thẻ <string> chứa link IPA sau software-package.");
+    function getIpaFromXml(xml) {
+      const doc = new DOMParser().parseFromString(xml, "application/xml");
+      if (doc.querySelector("parsererror")) throw new Error("XML không hợp lệ");
+      const pkg = Array.from(doc.getElementsByTagName("string")).find(n => n.textContent.trim() === "software-package");
+      if (!pkg || !pkg.parentElement) throw new Error("Không thấy software-package");
+      const urlKey = Array.from(pkg.parentElement.getElementsByTagName("key")).find(k => k.textContent.trim() === "url");
+      const ipaUrl = urlKey?.nextElementSibling?.textContent?.trim();
+      if (!ipaUrl) throw new Error("Không thấy link IPA");
+      return ipaUrl;
     }
 
-    async function getFileSizeBytes(ipaUrl) {
-      // Thử HEAD trước để không tải file
-      let res = await fetch(buildUrl(ipaUrl), { method: "HEAD" });
-      let len = res.headers.get("content-length");
-
-      // Một số server/proxy không trả Content-Length cho HEAD -> thử GET Range 0-0
+    async function getBytes(ipaUrl) {
+      let r = await fetch(WORKER + encodeURIComponent(ipaUrl), { method: "HEAD" });
+      let len = r.headers.get("content-length");
       if (!len) {
-        res = await fetch(buildUrl(ipaUrl), {
-          method: "GET",
-          headers: { Range: "bytes=0-0" }
-        });
-        const contentRange = res.headers.get("content-range"); // dạng: bytes 0-0/12345678
-        if (contentRange && contentRange.includes("/")) {
-          len = contentRange.split("/")[1];
-        } else {
-          len = res.headers.get("content-length");
-        }
-        // Đóng body nếu có để tránh tải dư
-        if (res.body) {
-          try { await res.body.cancel(); } catch (_) {}
-        }
+        r = await fetch(WORKER + encodeURIComponent(ipaUrl), { headers: { Range: "bytes=0-0" } });
+        const cr = r.headers.get("content-range");
+        len = cr && cr.includes("/") ? cr.split("/")[1] : r.headers.get("content-length");
+        if (r.body) { try { await r.body.cancel(); } catch (_) {} }
       }
-
-      const bytes = Number(len);
-      if (!Number.isFinite(bytes) || bytes <= 0) {
-        throw new Error("Không đọc được kích thước file (server/proxy không trả Content-Length hoặc bị chặn CORS).");
-      }
-      return bytes;
+      const n = Number(len);
+      if (!Number.isFinite(n) || n <= 0) throw new Error("Không lấy được dung lượng");
+      return n;
     }
 
-    function showError(msg) {
-      resultBox.style.display = "block";
-      resultBox.className = "box error";
-      resultBox.innerHTML = `<strong>Lỗi:</strong> ${msg}`;
-    }
-
-    function showSuccess(ipaUrl, bytes) {
-      const mbBinary = (bytes / (1024 * 1024)).toFixed(2); // MiB -> chuẩn hiển thị MB trên máy tính/iOS
-      const mbDecimal = (bytes / 1000000).toFixed(2);    // MB thập phân (1 MB = 1,000,000 bytes)
-      resultBox.style.display = "block";
-      resultBox.className = "box";
-      resultBox.innerHTML = `
-        <div><strong>Link IPA tìm thấy:</strong> <a href="${ipaUrl}" target="_blank" rel="noopener">${ipaUrl}</a></div>
-        <div style="margin-top: 8px;"><strong>Dung lượng:</strong> ${mbBinary} MB (hệ 1024) &bull; ${mbDecimal} MB (hệ 1000)</div>
-        <div style="margin-top: 4px; color: #64748b; font-size: 13px;">Chi tiết: ${bytes.toLocaleString("en-US")} bytes</div>
-      `;
-    }
-
-    checkBtn.addEventListener("click", async () => {
-      const plistUrl = plistInput.value.trim();
-      if (!plistUrl) {
-        showError("Vui lòng nhập link file .plist.");
-        return;
-      }
-
-      checkBtn.disabled = true;
-      resultBox.style.display = "block";
-      resultBox.className = "box";
-      resultBox.textContent = "Đang tải và phân tích file .plist...";
-
+    btn.onclick = async () => {
+      const u = document.getElementById("plistUrl").value.trim();
+      if (!u) return show("Nhập link .plist", true);
+      btn.disabled = true;
+      show("Đang kiểm tra...");
       try {
-        const plistRes = await fetch(buildUrl(plistUrl));
-        if (!plistRes.ok) {
-          throw new Error(`Không tải được file .plist (HTTP ${plistRes.status}).`);
-        }
-        const xmlText = await plistRes.text();
-        const ipaUrl = extractIpaUrlFromPlistXml(xmlText);
-
-        resultBox.textContent = "Đã tìm thấy link IPA, đang lấy dung lượng...";
-        const bytes = await getFileSizeBytes(ipaUrl);
-        showSuccess(ipaUrl, bytes);
-      } catch (err) {
-        showError(err.message || "Đã xảy ra lỗi không xác định.");
+        const res = await fetch(WORKER + encodeURIComponent(u));
+        if (!res.ok) throw new Error("Lỗi tải plist: HTTP " + res.status);
+        const ipaUrl = getIpaFromXml(await res.text());
+        const bytes = await getBytes(ipaUrl);
+        const mb = (bytes / (1024 * 1024)).toFixed(2);
+        show(`<div><b>Link IPA:</b> <a href="${ipaUrl}" target="_blank">${ipaUrl}</a></div><div style="margin-top:8px"><b>Dung lượng:</b> ${mb} MB (${bytes.toLocaleString("en-US")} bytes)</div>`);
+      } catch (e) {
+        show("Lỗi: " + e.message, true);
       } finally {
-        checkBtn.disabled = false;
+        btn.disabled = false;
       }
-    });
+    };
   </script>
 </body>
 </html>
