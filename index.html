@@ -22,7 +22,7 @@
   <div id="out" class="box" style="display:none;"></div>
 
   <script>
-    const WORKER = "https://plist.anlevan2026090.workers.dev/?url=";
+    const WORKER_BASE = "https://plist.anlevan2026090.workers.dev/";
     const out = document.getElementById("out");
     const btn = document.getElementById("btn");
 
@@ -30,6 +30,16 @@
       out.style.display = "block";
       out.className = isErr ? "box err" : "box";
       out.innerHTML = html;
+    }
+
+    async function fetchWithTimeout(url, ms = 12000) {
+      const ctrl = new AbortController();
+      const id = setTimeout(() => ctrl.abort(), ms);
+      try {
+        return await fetch(url, { signal: ctrl.signal });
+      } finally {
+        clearTimeout(id);
+      }
     }
 
     function getIpaFromXml(xml) {
@@ -44,33 +54,31 @@
     }
 
     async function getBytes(ipaUrl) {
-      let r = await fetch(WORKER + encodeURIComponent(ipaUrl), { method: "HEAD" });
-      let len = r.headers.get("content-length");
-      if (!len) {
-        r = await fetch(WORKER + encodeURIComponent(ipaUrl), { headers: { Range: "bytes=0-0" } });
-        const cr = r.headers.get("content-range");
-        len = cr && cr.includes("/") ? cr.split("/")[1] : r.headers.get("content-length");
-        if (r.body) { try { await r.body.cancel(); } catch (_) {} }
+      const r = await fetchWithTimeout(`${WORKER_BASE}?size=1&url=${encodeURIComponent(ipaUrl)}`, 12000);
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok || !data.bytes) {
+        throw new Error(data.error || ("Không lấy được dung lượng (HTTP " + r.status + ")"));
       }
-      const n = Number(len);
-      if (!Number.isFinite(n) || n <= 0) throw new Error("Không lấy được dung lượng");
-      return n;
+      return Number(data.bytes);
     }
 
     btn.onclick = async () => {
       const u = document.getElementById("plistUrl").value.trim();
       if (!u) return show("Nhập link .plist", true);
       btn.disabled = true;
-      show("Đang kiểm tra...");
+      show("Đang tải file .plist...");
       try {
-        const res = await fetch(WORKER + encodeURIComponent(u));
+        const res = await fetchWithTimeout(`${WORKER_BASE}?url=${encodeURIComponent(u)}`, 12000);
         if (!res.ok) throw new Error("Lỗi tải plist: HTTP " + res.status);
         const ipaUrl = getIpaFromXml(await res.text());
+
+        show("Đã tìm thấy link IPA, đang lấy dung lượng...");
         const bytes = await getBytes(ipaUrl);
         const mb = (bytes / (1024 * 1024)).toFixed(2);
-        show(`<div><b>Link IPA:</b> <a href="${ipaUrl}" target="_blank">${ipaUrl}</a></div><div style="margin-top:8px"><b>Dung lượng:</b> ${mb} MB (${bytes.toLocaleString("en-US")} bytes)</div>`);
+        const gb = (bytes / (1024 * 1024 * 1024)).toFixed(2);
+        show(`<div><b>Link IPA:</b> <a href="${ipaUrl}" target="_blank">${ipaUrl}</a></div><div style="margin-top:8px"><b>Dung lượng:</b> ${mb} MB (${gb} GB)</div>`);
       } catch (e) {
-        show("Lỗi: " + e.message, true);
+        show("Lỗi: " + (e.name === "AbortError" ? "Quá thời gian chờ (timeout)" : e.message), true);
       } finally {
         btn.disabled = false;
       }
