@@ -1,88 +1,33 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Check IPA & MB</title>
-  <style>
-    body { font-family: system-ui, sans-serif; max-width: 680px; margin: 24px auto; padding: 0 16px; }
-    .row { display: flex; gap: 8px; }
-    input { flex: 1; padding: 10px; font-size: 14px; border: 1px solid #ccc; border-radius: 8px; }
-    button { padding: 10px 16px; font-size: 14px; font-weight: 600; border: 0; border-radius: 8px; background: #2563eb; color: #fff; }
-    .box { margin-top: 16px; padding: 12px; border: 1px solid #ddd; border-radius: 8px; background: #f8fafc; word-break: break-all; }
-    .err { color: #b91c1c; background: #fef2f2; border-color: #fecaca; }
-  </style>
+    <meta charset="UTF-8">
+    <title>Test Tốc Độ Mạng</title>
+    <style>body { font-family: sans-serif; text-align: center; padding-top: 50px; }</style>
 </head>
 <body>
-  <h3>Lấy link IPA & dung lượng MB từ .plist</h3>
-  <div class="row">
-    <input id="plistUrl" type="url" value="https://github.com/nhut990/files/releases/download/V1_plist4/Telegram_13.5.plist" />
-    <button id="btn" type="button">Kiểm tra</button>
-  </div>
-  <div id="out" class="box" style="display:none;"></div>
+    <h1>Đang đo tốc độ mạng...</h1>
+    <div id="results">Vui lòng đợi...</div>
 
-  <script>
-    const WORKER_BASE = "https://plist.anlevan2026090.workers.dev/";
-    const out = document.getElementById("out");
-    const btn = document.getElementById("btn");
+    <script type="module">
+        import SpeedTest from 'https://cdn.jsdelivr.net/npm/@cloudflare/speedtest@1/+esm';
 
-    function show(html, isErr = false) {
-      out.style.display = "block";
-      out.className = isErr ? "box err" : "box";
-      out.innerHTML = html;
-    }
+        const resultsDiv = document.getElementById('results');
+        const speedTest = new SpeedTest();
 
-    async function fetchWithTimeout(url, ms = 12000) {
-      const ctrl = new AbortController();
-      const id = setTimeout(() => ctrl.abort(), ms);
-      try {
-        return await fetch(url, { signal: ctrl.signal });
-      } finally {
-        clearTimeout(id);
-      }
-    }
+        speedTest.onFinish = results => {
+            const summary = results.getSummary();
+            // Lấy các chỉ số quan trọng (đơn vị Mbps)
+            const download = (summary.download / 1e6).toFixed(1);
+            const upload = (summary.upload / 1e6).toFixed(1);
+            const latency = summary.latency.toFixed(0);
 
-    function getIpaFromXml(xml) {
-      const doc = new DOMParser().parseFromString(xml, "application/xml");
-      if (doc.querySelector("parsererror")) throw new Error("XML không hợp lệ");
-      const pkg = Array.from(doc.getElementsByTagName("string")).find(n => n.textContent.trim() === "software-package");
-      if (!pkg || !pkg.parentElement) throw new Error("Không thấy software-package");
-      const urlKey = Array.from(pkg.parentElement.getElementsByTagName("key")).find(k => k.textContent.trim() === "url");
-      const ipaUrl = urlKey?.nextElementSibling?.textContent?.trim();
-      if (!ipaUrl) throw new Error("Không thấy link IPA");
-      return ipaUrl;
-    }
-
-    async function getBytes(ipaUrl) {
-      const r = await fetchWithTimeout(`${WORKER_BASE}?size=1&url=${encodeURIComponent(ipaUrl)}`, 12000);
-      const data = await r.json().catch(() => ({}));
-      if (!r.ok || !data.bytes) {
-        throw new Error(data.error || ("Không lấy được dung lượng (HTTP " + r.status + ")"));
-      }
-      return Number(data.bytes);
-    }
-
-    btn.onclick = async () => {
-      const u = document.getElementById("plistUrl").value.trim();
-      if (!u) return show("Nhập link .plist", true);
-      btn.disabled = true;
-      show("Đang tải file .plist...");
-      try {
-        const res = await fetchWithTimeout(`${WORKER_BASE}?url=${encodeURIComponent(u)}`, 12000);
-        if (!res.ok) throw new Error("Lỗi tải plist: HTTP " + res.status);
-        const ipaUrl = getIpaFromXml(await res.text());
-
-        show("Đã tìm thấy link IPA, đang lấy dung lượng...");
-        const bytes = await getBytes(ipaUrl);
-        const mb = (bytes / (1024 * 1024)).toFixed(2);
-        const gb = (bytes / (1024 * 1024 * 1024)).toFixed(2);
-        show(`<div><b>Link IPA:</b> <a href="${ipaUrl}" target="_blank">${ipaUrl}</a></div><div style="margin-top:8px"><b>Dung lượng:</b> ${mb} MB (${gb} GB)</div>`);
-      } catch (e) {
-        show("Lỗi: " + (e.name === "AbortError" ? "Quá thời gian chờ (timeout)" : e.message), true);
-      } finally {
-        btn.disabled = false;
-      }
-    };
-  </script>
+            resultsDiv.innerHTML = `
+                <p><strong>Tải xuống:</strong> ${download} Mbps</p>
+                <p><strong>Tải lên:</strong> ${upload} Mbps</p>
+                <p><strong>Độ trễ (Ping):</strong> ${latency} ms</p>
+            `;
+        };
+    </script>
 </body>
 </html>
