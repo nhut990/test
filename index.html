@@ -54,6 +54,12 @@
   .drop.disabled { opacity: .45; pointer-events: none; }
   .drop strong { color: var(--text); display: block; font-size: 15px; margin-bottom: 4px; }
   .drop input { display: none; }
+  button.demo {
+    width: 100%; height: auto; margin-top: 10px; padding: 12px 16px;
+    border-radius: 12px; background: transparent; border: 1px solid var(--accent);
+    color: var(--accent-2); font-size: 14px; font-weight: 600;
+  }
+  button.demo:hover:not(:disabled) { background: rgba(139,92,246,.14); }
   .song {
     margin: 20px 0 10px;
     font-weight: 600;
@@ -83,14 +89,17 @@
   .tracks:empty { display: none; }
   .trk { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
   .trk-top { display: flex; align-items: center; gap: 8px; font-size: 13px; min-width: 0; }
-  .trk .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--line); flex: none; transition: background .1s, box-shadow .1s; }
-  .trk.on .dot { background: #34d399; box-shadow: 0 0 8px #34d399; }
   .trk-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-  .trk-sub { color: var(--muted); font-size: 11px; flex: none; }
-  .trk-state { margin-left: auto; font-size: 11px; color: var(--muted); flex: none; }
-  .trk.on .trk-state { color: #34d399; }
+  .trk-sub { color: var(--muted); font-size: 11px; flex: none; margin-left: auto; }
   .trk-bot { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
-  .trk canvas { width: 96px; height: 28px; flex: none; background: rgba(255,255,255,.03); border-radius: 6px; }
+  .trk canvas { display: block; width: 100%; height: 56px; margin-top: 8px; border-radius: 8px;
+    background: radial-gradient(ellipse at 50% 50%, rgba(255,255,255,.06), rgba(255,255,255,.015) 70%); }
+
+  .tone { display: flex; align-items: center; gap: 10px; margin-top: 14px; color: var(--muted); font-size: 12px; }
+  .tone .lbl { flex: 1; }
+  .tone .val { min-width: 44px; text-align: center; color: var(--text); font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  button.sm { width: 36px; height: 36px; font-size: 20px; line-height: 1; }
+  button.reset { width: auto; height: 36px; padding: 0 12px; border-radius: 18px; font-size: 12px; }
   .trk input { flex: 1; min-width: 0; accent-color: var(--accent); }
   .trk .pct { width: 36px; text-align: right; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; flex: none; }
 
@@ -125,6 +134,8 @@
     <input type="file" id="file" multiple accept=".mid,.midi,.rmi,.kar,audio/midi,audio/x-midi">
   </label>
 
+  <button type="button" class="demo" id="demo" disabled>▶ Demo — phát thử các bài MIDI mẫu</button>
+
   <div class="song" id="song"></div>
   <input type="range" class="seek" id="seek" min="0" max="1000" value="0" disabled>
   <div class="times"><span id="cur">0:00</span><span id="dur">0:00</span></div>
@@ -148,6 +159,14 @@
   <div class="volume">
     <span>Âm lượng</span>
     <input type="range" id="vol" min="0" max="100" value="80">
+  </div>
+
+  <div class="tone">
+    <span class="lbl">Tone (Transpose)</span>
+    <button type="button" class="sm" id="toneDown" title="Hạ 1 nửa cung">−</button>
+    <span class="val" id="toneVal">0</span>
+    <button type="button" class="sm" id="toneUp" title="Nâng 1 nửa cung">+</button>
+    <button type="button" class="reset" id="toneReset" title="Về tone gốc">Gốc</button>
   </div>
 
   <div class="list-head hidden" id="tracksHead"><span>Các track có âm thanh</span><span id="tracksCount"></span></div>
@@ -293,11 +312,11 @@
 
   // ---------------------------------------------------------------
   // Bảng track: chỉ hiện các track thật sự có âm thanh (có kênh MIDI dùng đến),
-  // mỗi track có thanh âm lượng riêng và sóng nhạc báo đang phát / nghỉ.
+  // mỗi track có thanh âm lượng riêng và một sóng nhạc chạy theo các nốt đang chơi.
   // Âm lượng từng track dùng CC11 (Expression) bị khoá, nên giữ nguyên CC7 gốc của bài;
   // 100% = âm lượng gốc của bài, kéo xuống để giảm.
   // ---------------------------------------------------------------
-  const HIST = 48;
+  const HIST = 110;
   let rows = [];
   const rowByCh = new Map();
 
@@ -308,21 +327,39 @@
     if (pct < 100) synth.lockController(ch, 11, true);
   }
 
+  // Nâng / hạ tone (transpose) cho cả bài, từng nửa cung; kênh trống không bị đổi
+  let tone = 0;
+  const toneVal = $("toneVal");
+  function applyTone() {
+    if (!synth) return;
+    const n = synth.channelProperties.length || 16;
+    for (let ch = 0; ch < n; ch++) synth.transposeChannel(ch, tone);
+  }
+  function setTone(v) {
+    tone = Math.max(-12, Math.min(12, v));
+    toneVal.textContent = (tone > 0 ? "+" : "") + tone;
+    applyTone();
+  }
+  $("toneUp").addEventListener("click", () => setTone(tone + 1));
+  $("toneDown").addEventListener("click", () => setTone(tone - 1));
+  $("toneReset").addEventListener("click", () => setTone(0));
+
   function addRow(ch, title, sub) {
     const el = document.createElement("div");
     el.className = "trk";
     el.innerHTML =
-      '<div class="trk-top"><span class="dot"></span><span class="trk-name"></span><span class="trk-sub"></span><span class="trk-state">Nghỉ</span></div>' +
-      '<div class="trk-bot"><canvas width="96" height="28"></canvas><input type="range" min="0" max="100" value="100"><span class="pct">100%</span></div>';
+      '<div class="trk-top"><span class="trk-name"></span><span class="trk-sub"></span></div>' +
+      '<canvas></canvas>' +
+      '<div class="trk-bot"><input type="range" min="0" max="100" value="100"><span class="pct">100%</span></div>';
     el.querySelector(".trk-name").textContent = title;
     el.querySelector(".trk-sub").textContent = sub;
     const row = {
       ch, el,
-      state: el.querySelector(".trk-state"),
       canvas: el.querySelector("canvas"),
       slider: el.querySelector("input"),
       pctEl: el.querySelector(".pct"),
-      pct: 100, level: 0, lastAct: false,
+      pct: 100, level: 0, pitch: 60, phase: 0, dpr: 1,
+      hue: (ch * 47 + 255) % 360,              // mỗi track một màu riêng
       hist: new Array(HIST).fill(0),
       active: new Set()
     };
@@ -335,6 +372,7 @@
     rows.push(row);
     rowByCh.set(ch, row);
     tracksEl.appendChild(el);
+    fitCanvas(row);
   }
 
   function buildTracks(midiData) {
@@ -368,7 +406,8 @@
       const r = rowByCh.get(d.channel);
       if (!r) return;
       r.active.add(d.midiNote);
-      r.level = Math.max(r.level, (d.velocity / 127) * (r.pct / 100));
+      r.pitch = d.midiNote;
+      r.level = Math.max(r.level, (0.4 + 0.6 * d.velocity / 127) * (r.pct / 100));
     });
     synth.eventHandler.addEvent("noteOff", "trk", (d) => {
       const r = rowByCh.get(d.channel);
@@ -380,27 +419,96 @@
     });
   }
 
+  // Cỡ canvas theo độ phân giải màn hình để nét trên iPhone
+  function fitCanvas(r) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(120, r.canvas.clientWidth || 300), h = r.canvas.clientHeight || 56;
+    r.dpr = dpr;
+    r.canvas.width = Math.round(w * dpr);
+    r.canvas.height = Math.round(h * dpr);
+  }
+  window.addEventListener("resize", () => rows.forEach(fitCanvas));
+
+  // Đường cong mượt đi qua các điểm
+  function smoothPath(g, pts) {
+    g.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length - 1; i++) {
+      const mx = (pts[i][0] + pts[i + 1][0]) / 2, my = (pts[i][1] + pts[i + 1][1]) / 2;
+      g.quadraticCurveTo(pts[i][0], pts[i][1], mx, my);
+    }
+    const l = pts[pts.length - 1];
+    g.lineTo(l[0], l[1]);
+  }
+
+  // Vẽ sóng: đường sóng chạy từ phải sang trái, biên độ theo độ mạnh của nốt,
+  // tần số theo cao độ nốt (nốt trầm sóng thưa, nốt cao sóng dày). Đây là hình minh hoạ
+  // dựa trên các nốt đang chơi chứ không phải mẫu âm thanh thật.
+  function paintWave(r) {
+    const g = r.g, W = r.canvas.width, H = r.canvas.height, mid = H / 2, n = r.hist.length;
+    const amp = H * 0.47, hue = r.hue;
+    const live = r.level > 0.02;
+    g.clearRect(0, 0, W, H);
+
+    // đường giữa
+    g.lineWidth = r.dpr;
+    g.strokeStyle = "rgba(255,255,255,.10)";
+    g.beginPath(); g.moveTo(0, mid); g.lineTo(W, mid); g.stroke();
+
+    const top = [];
+    for (let i = 0; i < n; i++) {
+      const x = (i / (n - 1)) * W;
+      const fade = Math.min(1, i / (n * 0.25));       // mờ dần về phía trái
+      top.push([x, mid - r.hist[i] * fade * amp]);
+    }
+
+    // vùng tô giữa sóng và đường giữa
+    const fill = g.createLinearGradient(0, 0, W, 0);
+    fill.addColorStop(0, `hsla(${hue},85%,60%,0)`);
+    fill.addColorStop(1, `hsla(${hue},85%,60%,${live ? 0.30 : 0.08})`);
+    g.beginPath();
+    smoothPath(g, top);
+    g.lineTo(W, mid); g.lineTo(0, mid); g.closePath();
+    g.fillStyle = fill;
+    g.fill();
+
+    // đường sóng chính, có phát sáng khi đang có âm thanh
+    const stroke = g.createLinearGradient(0, 0, W, 0);
+    stroke.addColorStop(0, `hsla(${hue},90%,65%,0)`);
+    stroke.addColorStop(0.5, `hsla(${hue},90%,68%,${live ? 0.7 : 0.25})`);
+    stroke.addColorStop(1, `hsla(${hue},95%,72%,${live ? 1 : 0.4})`);
+    g.save();
+    if (live) { g.shadowColor = `hsla(${hue},95%,62%,.9)`; g.shadowBlur = 10 * r.dpr; }
+    g.lineWidth = 2 * r.dpr;
+    g.lineJoin = g.lineCap = "round";
+    g.strokeStyle = stroke;
+    g.beginPath();
+    smoothPath(g, top);
+    g.stroke();
+    g.restore();
+
+    // đầu sóng: chấm sáng ở mép phải, nhấp nháy theo nốt mới
+    const head = top[top.length - 4];
+    g.beginPath();
+    g.arc(head[0], head[1], (2 + 3 * Math.min(1, r.level * 1.5)) * r.dpr, 0, Math.PI * 2);
+    g.fillStyle = `hsla(${hue},95%,75%,${live ? 0.95 : 0.35})`;
+    g.fill();
+  }
+
   let lastDraw = 0;
   function drawTracks(now) {
     if (now - lastDraw < 33) return;   // ~30 khung hình/giây
+    const dt = Math.min(0.1, (now - lastDraw) / 1000);
     lastDraw = now;
     for (const r of rows) {
       const act = r.active.size > 0;
-      r.level = Math.max(r.level * 0.9, act ? 0.15 * (r.pct / 100) : 0);
-      r.hist.push(r.level);
+      // độ mạnh giảm dần sau mỗi nốt, giữ mức nền khi nốt còn đang ngân
+      r.level = Math.max(r.level * 0.92, act ? 0.22 * (r.pct / 100) : 0);
+      const f = 2.2 + (r.pitch / 127) * 7.5;           // tần số hiển thị (Hz)
+      r.phase += 2 * Math.PI * f * dt;
+      const v = r.level * (0.72 * Math.sin(r.phase) + 0.28 * Math.sin(r.phase * 2.03 + 1));
+      r.hist.push(v);
       r.hist.shift();
-      if (act !== r.lastAct) {
-        r.lastAct = act;
-        r.el.classList.toggle("on", act);
-        r.state.textContent = act ? "Đang phát" : "Nghỉ";
-      }
-      const g = r.g, w = r.canvas.width, h = r.canvas.height, bw = w / HIST;
-      g.clearRect(0, 0, w, h);
-      g.fillStyle = act ? "#34d399" : "#6b6b76";
-      for (let i = 0; i < HIST; i++) {
-        const bh = Math.max(1.5, r.hist[i] * h * 0.95);
-        g.fillRect(i * bw, (h - bh) / 2, Math.max(1, bw - 1), bh);
-      }
+      paintWave(r);
     }
   }
 
@@ -423,6 +531,9 @@
     hookTrackEvents();
     seq.eventHandler.addEvent("songChange", "ui", (midiData) => {
       buildTracks(midiData);
+      // bài mới có thể đặt lại kênh, nên áp lại tone đang chọn
+      applyTone();
+      setTimeout(applyTone, 120);
       // chờ thư viện cập nhật songIndex rồi mới hiển thị
       setTimeout(() => { refreshSongUI(); durEl.textContent = fmt(seq.duration); }, 50);
     });
@@ -446,13 +557,20 @@
       if (fileList.length) statusEl.textContent = "Không có file MIDI hợp lệ";
       return;
     }
+    const items = await Promise.all(files.map(async (f) => ({ binary: await f.arrayBuffer(), fileName: f.name, title: baseName(f.name) })));
+    return playList(items);
+  }
+
+  // Phát một danh sách [{ binary, fileName, title }]: dùng chung cho file người dùng chọn và Demo
+  async function playList(items) {
+    if (!items.length || !soundFont) return;
     try {
       await initAudio();
       keepAlive();
       if (ctx.state !== "running") await ctx.resume();
 
-      const list = await Promise.all(files.map(async (f) => ({ binary: await f.arrayBuffer(), fileName: f.name })));
-      names = files.map((f) => baseName(f.name));
+      const list = items.map((it) => ({ binary: it.binary, fileName: it.fileName }));
+      names = items.map((it) => it.title);
       renderList();
 
       seq.loadNewSongList(list);
@@ -547,6 +665,51 @@
     requestAnimationFrame(tick);
   }
 
+  // ---------------------------------------------------------------
+  // Demo: các file MIDI nhẹ được tải ngầm ngay khi mở trang,
+  // bấm nút Demo là phát luôn như người dùng tự chọn file.
+  // ---------------------------------------------------------------
+  const DEMO_BASE = "https://raw.githubusercontent.com/nhut990/SpessaSynth/master/midi-demo/";
+  const DEMO_SONGS = [
+    ["giot-le-dai-trang.mid", "Giọt Lệ Đài Trang"],
+    ["lan-va-diep.mid", "Lan Và Điệp"],
+    ["lk-cha-cha-2.mid", "LK Cha Cha 2"],
+    ["lk-huc-t-vu.mid", "LK Tuấn Vũ"],
+    ["loi-tt-r-thuong-1.mid", "Lời Tỏ Tình Dễ Thương"],
+    ["tay-du-ky-dau-phim.mid", "Tây Du Ký (Đầu Phim)"],
+    ["te-thien.mid", "Tề Thiên"]
+  ];
+  const demoBtn = $("demo");
+  let demoReady = null;   // Promise<[{ buffer, fileName, title }]>
+
+  function preloadDemo() {
+    demoReady = Promise.all(DEMO_SONGS.map(async ([file, title]) => {
+      try {
+        const res = await fetch(DEMO_BASE + file);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return { buffer: await res.arrayBuffer(), fileName: file, title };
+      } catch (e) {
+        console.warn("Không tải được demo", file, e);
+        return null;
+      }
+    })).then((arr) => arr.filter(Boolean));
+    return demoReady;
+  }
+
+  demoBtn.addEventListener("click", async () => {
+    unlockAudio();   // phải chạy ngay trong lúc chạm (iPhone/Safari)
+    if (!soundFont) return;
+    demoBtn.disabled = true;
+    try {
+      const songs = await (demoReady || preloadDemo());
+      if (!songs.length) { statusEl.textContent = "Không tải được các bài demo"; return; }
+      // sao chép dữ liệu vì bộ phát có thể chiếm mất bản gốc
+      await playList(songs.map((s) => ({ binary: s.buffer.slice(0), fileName: s.fileName, title: s.title })));
+    } finally {
+      demoBtn.disabled = false;
+    }
+  });
+
   // Sự kiện giao diện
   fileInput.addEventListener("change", () => { playFiles(fileInput.files); fileInput.value = ""; });
   ["dragenter", "dragover"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); }));
@@ -564,13 +727,15 @@
   });
   vol.addEventListener("input", () => { if (gain) gain.gain.value = vol.value / 100; });
 
-  // Bắt đầu
+  // Bắt đầu: tải ngầm các bài demo song song với soundfont
+  preloadDemo();
   loadSoundFont()
     .then((buf) => {
       soundFont = buf;
       loadBar.style.width = "100%";
-      statusEl.textContent = "Sẵn sàng — hãy chọn một hoặc nhiều file MIDI";
+      statusEl.textContent = "Sẵn sàng — chọn file MIDI hoặc bấm Demo";
       drop.classList.remove("disabled");
+      demoBtn.disabled = false;
     })
     .catch((e) => {
       statusEl.textContent = "Không tải được soundfont: " + e.message;
