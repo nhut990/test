@@ -78,21 +78,20 @@
       position: relative; height: 180px;
       margin: 0 auto;
       user-select: none;
+      -webkit-user-select: none;
+      touch-action: none; /* Ngăn cuộn/zoom trình duyệt khi lướt ngón trên phím */
       transition: all 0.25s;
       box-sizing: border-box;
-      /* width sẽ đặt động bằng JS */
     }
     .white-key { position: absolute; background: linear-gradient(to bottom, #fff 0%, #ececec 100%);
-      border: 2px solid #222; border-radius: 0 0 6px 6px; cursor: pointer; user-select: none; display: flex;
-      align-items: flex-end; justify-content: center; font-size: 9px; color: #555; font-weight: bold; transition: all 0.06s;}
+      border: 2px solid #222; border-radius: 0 0 6px 6px; cursor: pointer; user-select: none; -webkit-user-select: none;
+      display: flex; align-items: flex-end; justify-content: center; font-size: 9px; color: #555; font-weight: bold; transition: background 0.05s;}
     .white-key.active { background: linear-gradient(137deg, #2ac7ec 0%, #76e2ff 100%); color: #1d8a95;}
-    .white-key:active { background: linear-gradient(137deg, #b3e5fc 0%, #2ac7ec 100%);}
     .black-key { position: absolute; background: linear-gradient(to bottom, #444 0%, #091a21 100%);
-      border: 1px solid #111; border-radius: 0 0 4px 4px; cursor: pointer; user-select: none; z-index: 9; color: white;
-      display: flex; align-items: flex-end; justify-content: center; font-size: 7px; font-weight: bold;
-      box-shadow: 0 2px 4px rgba(0,0,0,0.52); transition: all 0.05s;}
+      border: 1px solid #111; border-radius: 0 0 4px 4px; cursor: pointer; user-select: none; -webkit-user-select: none;
+      z-index: 9; color: white; display: flex; align-items: flex-end; justify-content: center; font-size: 7px; font-weight: bold;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.52); transition: background 0.04s;}
     .black-key.active { background: linear-gradient(137deg, #2ac7ec 0%, #76e2ff 100%); color: #1d8a95;}
-    .black-key:active { background: linear-gradient(137deg, #b3e5fc 0%, #2ac7ec 100%);}
     .created-by-footer { text-align: center; color: #fff; font-size: 15px; opacity: 0.91; margin: 29px auto 4px auto; width: 100%; }
     .code-links-row {
       display: flex;
@@ -372,17 +371,138 @@
       alertBox.style.display = "block";
       setTimeout(() => { alertBox.style.display = "none"; }, 2100);
     }
+
+    // ====== XỬ LÝ CHẠM & TRƯỢT PHÍM (GLISSANDO + MULTI-TOUCH) ======
+    const activeTouches = new Map(); // touch.identifier -> keyElement hiện tại
+    let activeMouseKey = null;       // keyElement đang giữ bằng chuột trái
+
+    function getKeyAtPoint(x, y) {
+      const el = document.elementFromPoint(x, y);
+      if (!el) return null;
+      return el.closest('.white-key, .black-key');
+    }
+
+    function refreshActiveKeyVisuals() {
+      const activeSet = new Set(activeTouches.values());
+      if (activeMouseKey) activeSet.add(activeMouseKey);
+      document.querySelectorAll('.white-key.active, .black-key.active').forEach((k) => {
+        if (!activeSet.has(k)) k.classList.remove('active');
+      });
+      activeSet.forEach((k) => k.classList.add('active'));
+    }
+
+    function triggerKeyPress(keyElement) {
+      if (!keyElement) return;
+      const note = keyElement.dataset.note;
+      if (!isAudioActivated) {
+        showAlert("Bật âm bằng nút 🔇 trước khi chơi!");
+        return;
+      }
+      initAudioContext();
+      playSample(note);
+    }
+
+    function initPianoTouchAndMouse() {
+      const pianoDiv = document.getElementById('piano');
+
+      // --- CẢM ỨNG ĐA ĐIỂM & LƯỚT NGÓN (TOUCH) ---
+      pianoDiv.addEventListener('touchstart', (e) => {
+        let hitAnyKey = false;
+        for (const touch of e.changedTouches) {
+          const keyEl = getKeyAtPoint(touch.clientX, touch.clientY);
+          if (keyEl) {
+            hitAnyKey = true;
+            activeTouches.set(touch.identifier, keyEl);
+            triggerKeyPress(keyEl);
+          }
+        }
+        if (hitAnyKey) {
+          e.preventDefault();
+          refreshActiveKeyVisuals();
+        }
+      }, { passive: false });
+
+      pianoDiv.addEventListener('touchmove', (e) => {
+        let handled = false;
+        for (const touch of e.changedTouches) {
+          if (!activeTouches.has(touch.identifier)) continue;
+          handled = true;
+          const prevKey = activeTouches.get(touch.identifier);
+          const currKey = getKeyAtPoint(touch.clientX, touch.clientY);
+
+          if (currKey !== prevKey) {
+            activeTouches.set(touch.identifier, currKey);
+            if (currKey) {
+              triggerKeyPress(currKey);
+            }
+          }
+        }
+        if (handled) {
+          e.preventDefault();
+          refreshActiveKeyVisuals();
+        }
+      }, { passive: false });
+
+      function handleTouchEndOrCancel(e) {
+        let changed = false;
+        for (const touch of e.changedTouches) {
+          if (activeTouches.has(touch.identifier)) {
+            activeTouches.delete(touch.identifier);
+            changed = true;
+          }
+        }
+        if (changed) {
+          refreshActiveKeyVisuals();
+        }
+      }
+      pianoDiv.addEventListener('touchend', handleTouchEndOrCancel);
+      pianoDiv.addEventListener('touchcancel', handleTouchEndOrCancel);
+
+      // --- KÉO CHUỘT LƯỚT PHÍM TRÊN MÁY TÍNH (MOUSE) ---
+      pianoDiv.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) return;
+        const keyEl = getKeyAtPoint(e.clientX, e.clientY);
+        if (!keyEl) return;
+        e.preventDefault();
+        activeMouseKey = keyEl;
+        refreshActiveKeyVisuals();
+        triggerKeyPress(keyEl);
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!activeMouseKey) return;
+        const currKey = getKeyAtPoint(e.clientX, e.clientY);
+        if (currKey !== activeMouseKey) {
+          activeMouseKey = currKey;
+          refreshActiveKeyVisuals();
+          if (currKey) {
+            triggerKeyPress(currKey);
+          }
+        }
+      });
+
+      window.addEventListener('mouseup', () => {
+        if (activeMouseKey) {
+          activeMouseKey = null;
+          refreshActiveKeyVisuals();
+        }
+      });
+    }
+
     function renderPiano() {
       const whiteKeyPosX = getWhiteKeyPosX();
       const pianoDiv = document.getElementById('piano');
       pianoDiv.innerHTML = '';
+      activeTouches.clear();
+      activeMouseKey = null;
       pianoDiv.style.height = whiteKeyHeight + "px";
       const trueWidth = WHITE_NOTES.length * whiteKeyWidth;
       pianoDiv.style.width = trueWidth + "px";
       const pianoContainer = document.querySelector('.piano-container');
       pianoContainer.style.maxWidth = trueWidth + "px";
       pianoContainer.style.width = "100%";
-      WHITE_NOTES.forEach((note, i) => {
+
+      WHITE_NOTES.forEach((note) => {
         const key = document.createElement('div');
         key.className = 'white-key';
         key.dataset.note = note;
@@ -394,13 +514,9 @@
         key.style.height = whiteKeyHeight+"px";
         key.style.paddingBottom = Math.round(whiteKeyHeight/45)+"px";
         key.style.fontSize = Math.max(9,Math.round(whiteKeyWidth/3))+"px";
-        key.addEventListener('mousedown', () => { key.classList.add('active'); playKeyNote(note,key); });
-        key.addEventListener('touchstart', (e) => { e.preventDefault(); key.classList.add('active'); playKeyNote(note,key); });
-        key.addEventListener('mouseup', () => { key.classList.remove('active'); });
-        key.addEventListener('mouseleave', () => { key.classList.remove('active'); });
-        key.addEventListener('touchend', () => { key.classList.remove('active'); });
         pianoDiv.appendChild(key);
       });
+
       BLACK_NOTES_LAYOUT.forEach(bl=>{
         const key = document.createElement('div');
         key.className = 'black-key';
@@ -413,11 +529,6 @@
         key.style.height = blackKeyHeight+"px";
         key.style.paddingBottom = Math.round(blackKeyHeight/35)+"px";
         key.style.fontSize = Math.max(7,Math.round(blackKeyWidth/4))+"px";
-        key.addEventListener('mousedown', () => { key.classList.add('active'); playKeyNote(bl.note,key); });
-        key.addEventListener('touchstart', (e) => { e.preventDefault(); key.classList.add('active'); playKeyNote(bl.note,key); });
-        key.addEventListener('mouseup', () => { key.classList.remove('active'); });
-        key.addEventListener('mouseleave', () => { key.classList.remove('active'); });
-        key.addEventListener('touchend', () => { key.classList.remove('active'); });
         pianoDiv.appendChild(key);
       });
       updateScrollbarThumb();
@@ -529,15 +640,6 @@
         dropdownArrow.textContent = '▼';
       }
     });
-    function playKeyNote(note,keyElement) {
-      if (!isAudioActivated) { showAlert("Bật âm bằng nút 🔇 trước khi chơi!"); return; }
-      initAudioContext();
-      if (keyElement) {
-        keyElement.classList.add('active');
-        setTimeout(() => { keyElement.classList.remove('active'); }, 200);
-      }
-      playSample(note);
-    }
 
     const soundToggle = document.getElementById('soundToggle');
     const soundIcon = document.getElementById('soundIcon');
@@ -604,6 +706,7 @@
     window.addEventListener('load', async () => {
       initAudioContext();
       renderPiano();
+      initPianoTouchAndMouse();
       initScrollbarEvents();
       updateScrollbarThumb();
       try {
@@ -620,7 +723,7 @@
       const pianoContainer = document.querySelector('.piano-container');
       let isPanning = false, startX = 0, scrollStart = 0;
       pianoContainer.addEventListener('touchstart', function(e) {
-        if (e.target.classList.contains('white-key') || e.target.classList.contains('black-key')) return;
+        if (e.target.closest('.white-key, .black-key')) return;
         if (e.touches.length === 1) {
           isPanning = true;
           startX = e.touches[0].clientX;
@@ -628,20 +731,20 @@
           pianoContainer.style.cursor = 'grabbing';
           e.preventDefault();
         }
-      });
+      }, { passive: false });
       pianoContainer.addEventListener('touchmove', function(e){
         if (isPanning && e.touches.length === 1) {
           let dx = startX - e.touches[0].clientX;
           pianoContainer.scrollLeft = scrollStart + dx;
           e.preventDefault();
         }
-      });
+      }, { passive: false });
       pianoContainer.addEventListener('touchend', function(){
         isPanning = false;
         pianoContainer.style.cursor = '';
       });
       pianoContainer.addEventListener('mousedown', function(e) {
-        if (e.target.classList.contains('white-key') || e.target.classList.contains('black-key')) return;
+        if (e.target.closest('.white-key, .black-key')) return;
         isPanning = true;
         startX = e.clientX;
         scrollStart = pianoContainer.scrollLeft;
@@ -704,7 +807,7 @@
         let percent = newLeft / (trackWidth - thumbWidth);
         scrollPianoToPercent(percent);
       }
-      function onUp(e) {
+      function onUp() {
         if(isDragging){
           isDragging = false;
           document.body.style.userSelect = '';
@@ -714,8 +817,8 @@
       thumb.addEventListener('mousedown', onDown);
       window.addEventListener('mousemove', onMove);
       window.addEventListener('mouseup', onUp);
-      thumb.addEventListener('touchstart', onDown);
-      window.addEventListener('touchmove', onMove, {passive:false});
+      thumb.addEventListener('touchstart', onDown, { passive: false });
+      window.addEventListener('touchmove', onMove, { passive: false });
       window.addEventListener('touchend', onUp);
       track.addEventListener('mousedown', function(e){
         if(e.target === thumb) return;
