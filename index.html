@@ -63,7 +63,7 @@
   }
   .seek { width: 100%; accent-color: var(--accent); margin: 0; }
   .times { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; margin-top: 4px; }
-  .controls { display: flex; justify-content: center; gap: 14px; margin-top: 16px; }
+  .controls { display: flex; justify-content: center; align-items: center; gap: 14px; margin-top: 16px; }
   button {
     border: 0; cursor: pointer; color: var(--text);
     background: var(--line); border-radius: 50%;
@@ -78,6 +78,24 @@
   svg { width: 22px; height: 22px; fill: currentColor; }
   .volume { display: flex; align-items: center; gap: 10px; margin-top: 18px; color: var(--muted); font-size: 12px; }
   .volume input { flex: 1; accent-color: var(--accent); }
+
+  .list-head { display: flex; justify-content: space-between; margin: 20px 0 6px; font-size: 12px; color: var(--muted); }
+  .list {
+    list-style: none; margin: 0; padding: 0;
+    max-height: 220px; overflow-y: auto;
+    border: 1px solid var(--line); border-radius: 12px;
+  }
+  .list:empty, .list-head.hidden { display: none; }
+  .list li {
+    display: flex; gap: 10px; align-items: center;
+    padding: 10px 12px; font-size: 14px; cursor: pointer;
+    border-bottom: 1px solid var(--line);
+  }
+  .list li:last-child { border-bottom: 0; }
+  .list li:hover { background: rgba(255,255,255,.04); }
+  .list li.current { background: rgba(139,92,246,.16); color: var(--accent-2); }
+  .list li .n { width: 22px; text-align: right; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; flex: none; }
+  .list li .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 </style>
 </head>
 <body>
@@ -87,9 +105,9 @@
   <div class="progress-load"><div id="loadBar"></div></div>
 
   <label class="drop disabled" id="drop">
-    <strong>Chọn file MIDI</strong>
+    <strong>Chọn một hoặc nhiều file MIDI</strong>
     hoặc kéo thả vào đây (.mid, .midi, .rmi, .kar)
-    <input type="file" id="file" accept=".mid,.midi,.rmi,.kar,audio/midi,audio/x-midi">
+    <input type="file" id="file" multiple accept=".mid,.midi,.rmi,.kar,audio/midi,audio/x-midi">
   </label>
 
   <div class="song" id="song"></div>
@@ -100,9 +118,15 @@
     <button id="stop" title="Dừng" disabled>
       <svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>
     </button>
+    <button id="prev" title="Bài trước" disabled>
+      <svg viewBox="0 0 24 24"><rect x="5" y="5" width="2.5" height="14" rx="1"/><path d="M19 6.2v11.6a.8.8 0 0 1-1.24.66L9.2 12.66a.8.8 0 0 1 0-1.32l8.56-5.8A.8.8 0 0 1 19 6.2z"/></svg>
+    </button>
     <button id="play" class="main" title="Phát / Tạm dừng" disabled>
       <svg id="icoPlay" viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
       <svg id="icoPause" viewBox="0 0 24 24" style="display:none"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+    </button>
+    <button id="next" title="Bài sau" disabled>
+      <svg viewBox="0 0 24 24"><rect x="16.5" y="5" width="2.5" height="14" rx="1"/><path d="M5 6.2v11.6a.8.8 0 0 0 1.24.66l8.56-5.8a.8.8 0 0 0 0-1.32L6.24 5.54A.8.8 0 0 0 5 6.2z"/></svg>
     </button>
   </div>
 
@@ -110,7 +134,13 @@
     <span>Âm lượng</span>
     <input type="range" id="vol" min="0" max="100" value="80">
   </div>
+
+  <div class="list-head hidden" id="listHead"><span>Danh sách phát (lặp lại tất cả)</span><span id="count"></span></div>
+  <ul class="list" id="list"></ul>
 </main>
+
+<!-- Phần tử audio để iOS/Safari coi đây là "đang phát nhạc" và không tắt tiếng khi ẩn app / khoá màn hình -->
+<audio id="out" playsinline style="display:none"></audio>
 
 <!-- Ghim đúng phiên bản thư viện mà trang SpessaSynth 4.2.12 đang dùng -->
 <script type="importmap">
@@ -132,17 +162,22 @@
   const $ = (id) => document.getElementById(id);
   const statusEl = $("status"), loadBar = $("loadBar"), drop = $("drop"), fileInput = $("file");
   const songEl = $("song"), seek = $("seek"), curEl = $("cur"), durEl = $("dur");
-  const playBtn = $("play"), stopBtn = $("stop"), vol = $("vol");
+  const playBtn = $("play"), stopBtn = $("stop"), prevBtn = $("prev"), nextBtn = $("next"), vol = $("vol");
+  const listEl = $("list"), listHead = $("listHead"), countEl = $("count");
+  const outEl = $("out");
 
   let soundFont = null;   // ArrayBuffer của soundfont
-  let ctx, gain, synth, seq;
+  let ctx, gain, streamDest, synth, seq;
   let seeking = false;
+  let names = [];         // tên các bài trong danh sách phát
 
   const fmt = (s) => {
     s = Math.max(0, Math.floor(s || 0));
     const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = String(s % 60).padStart(2, "0");
     return h ? `${h}:${String(m).padStart(2, "0")}:${sec}` : `${m}:${sec}`;
   };
+  const baseName = (n) => n.replace(/\.[^.]+$/, "");
+  const currentName = () => names[seq?.songIndex ?? 0] || "Không tên";
 
   // 1) Tải soundfont ngay khi mở trang (có hiển thị tiến trình)
   async function loadSoundFont() {
@@ -168,20 +203,74 @@
     return buf.buffer;
   }
 
-  // Mở khoá âm thanh cho iPhone/Safari: phải làm ngay trong lúc người dùng chạm
-  const SILENT = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=";
-  let silentEl = null;
+  // ---------------------------------------------------------------
+  // Âm thanh nền cho iPhone/Safari
+  // Web Audio thuần sẽ bị Safari tắt khi ẩn app / khoá màn hình.
+  // Cách xử lý: đưa âm thanh qua MediaStream vào thẻ <audio> đang phát,
+  // đặt audioSession = "playback", và khai báo Media Session (nút trên màn hình khoá).
+  // Phải chạy ngay trong lúc người dùng chạm.
+  // ---------------------------------------------------------------
   function unlockAudio() {
-    if (!ctx) ctx = new AudioContext();
-    if (ctx.state !== "running") ctx.resume();
-    if (!silentEl) {
-      // Phát một đoạn âm thanh im lặng để âm thanh vẫn kêu khi gạt công tắc im lặng
-      silentEl = new Audio(SILENT);
-      silentEl.loop = true;
-      silentEl.play().catch(() => {});
+    try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch {}
+
+    if (!ctx) {
+      ctx = new AudioContext();
+      ctx.addEventListener("statechange", keepAlive);
+
+      gain = ctx.createGain();
+      gain.gain.value = vol.value / 100;
+      try {
+        streamDest = ctx.createMediaStreamDestination();
+        gain.connect(streamDest);
+        outEl.srcObject = streamDest.stream;
+      } catch {
+        streamDest = null;
+        gain.connect(ctx.destination);   // dự phòng nếu trình duyệt không hỗ trợ
+      }
     }
+    if (ctx.state !== "running") ctx.resume().catch(() => {});
+    if (streamDest && outEl.paused) outEl.play().catch(() => {});
   }
   ["pointerdown", "touchend", "click"].forEach((ev) => drop.addEventListener(ev, unlockAudio));
+
+  // Giữ cho âm thanh chạy khi trang bị ẩn / bị gián đoạn
+  function keepAlive() {
+    if (!ctx || !seq || seq.paused) return;
+    if (ctx.state !== "running") ctx.resume().catch(() => {});
+    if (streamDest && outEl.paused) outEl.play().catch(() => {});
+  }
+  document.addEventListener("visibilitychange", keepAlive);
+  window.addEventListener("pageshow", keepAlive);
+  window.addEventListener("focus", keepAlive);
+
+  // Nếu hệ thống tự dừng thẻ audio (cuộc gọi đến, v.v.): thử phát lại, không được thì tạm dừng nhạc cho khớp
+  outEl.addEventListener("pause", () => {
+    if (!seq || seq.paused) return;
+    outEl.play().catch(() => { seq.pause(); updatePlayIcon(); });
+  });
+
+  // Nút điều khiển trên màn hình khoá / trung tâm điều khiển
+  function setupMediaSession() {
+    if (!("mediaSession" in navigator)) return;
+    const set = (a, fn) => { try { navigator.mediaSession.setActionHandler(a, fn); } catch {} };
+    set("play", () => togglePlay(true));
+    set("pause", () => togglePlay(false));
+    set("previoustrack", () => step(-1));
+    set("nexttrack", () => step(1));
+    set("stop", () => stopPlayback());
+    set("seekto", (d) => { if (seq && d.seekTime != null) seq.currentTime = d.seekTime; });
+  }
+  function updateMediaSession() {
+    if (!("mediaSession" in navigator) || !seq) return;
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: currentName(),
+        artist: "MIDI Player",
+        album: names.length > 1 ? `Bài ${seq.songIndex + 1}/${names.length}` : ""
+      });
+      navigator.mediaSession.playbackState = seq.paused ? "paused" : "playing";
+    } catch {}
+  }
 
   // 2) Khởi tạo bộ tổng hợp âm thanh (phải sau thao tác của người dùng)
   async function initAudio() {
@@ -189,9 +278,6 @@
     statusEl.textContent = "Đang khởi động bộ tổng hợp…";
     unlockAudio();
     await ctx.audioWorklet.addModule(PROCESSOR_URL);
-    gain = ctx.createGain();
-    gain.gain.value = vol.value / 100;
-    gain.connect(ctx.destination);
 
     synth = new WorkletSynthesizer(ctx);
     synth.connect(gain);
@@ -200,26 +286,46 @@
 
     seq = new Sequencer(synth);
     seq.loopCount = 0;
-    seq.eventHandler.addEvent("songChange", "ui", (data) => {
-      songEl.textContent = songEl.dataset.file || "Không tên";
-      setTimeout(() => { durEl.textContent = fmt(seq.duration); }, 50);
+
+    // Nhiều bài: thư viện tự chuyển bài kế tiếp và quay về bài đầu sau bài cuối (lặp lại tất cả).
+    seq.eventHandler.addEvent("songChange", "ui", () => {
+      // chờ thư viện cập nhật songIndex rồi mới hiển thị
+      setTimeout(() => { refreshSongUI(); durEl.textContent = fmt(seq.duration); }, 50);
     });
-    seq.eventHandler.addEvent("songEnded", "ui", () => updatePlayIcon());
+    // Chỉ 1 bài: thư viện dừng khi hết bài, nên tự phát lại từ đầu (lặp lại 1 bài).
+    seq.eventHandler.addEvent("songEnded", "ui", () => {
+      if (names.length <= 1) {
+        seq.currentTime = 0;
+        seq.play();
+      }
+      updatePlayIcon();
+    });
+
+    setupMediaSession();
     requestAnimationFrame(tick);
   }
 
-  async function playFile(file) {
-    if (!file || !soundFont) return;
+  // Phát danh sách nhiều file (hoặc 1 file)
+  async function playFiles(fileList) {
+    const files = [...fileList].filter((f) => /\.(mid|midi|rmi|kar)$/i.test(f.name));
+    if (!files.length || !soundFont) {
+      if (fileList.length) statusEl.textContent = "Không có file MIDI hợp lệ";
+      return;
+    }
     try {
       await initAudio();
+      keepAlive();
       if (ctx.state !== "running") await ctx.resume();
-      songEl.dataset.file = file.name.replace(/\.[^.]+$/, "");
-      songEl.textContent = songEl.dataset.file;
-      const binary = await file.arrayBuffer();
-      seq.loadNewSongList([{ binary, fileName: file.name }]);
+
+      const list = await Promise.all(files.map(async (f) => ({ binary: await f.arrayBuffer(), fileName: f.name })));
+      names = files.map((f) => baseName(f.name));
+      renderList();
+
+      seq.loadNewSongList(list);
       seq.play();
+      refreshSongUI();
       seek.disabled = playBtn.disabled = stopBtn.disabled = false;
-      statusEl.textContent = "Đang phát";
+      prevBtn.disabled = nextBtn.disabled = names.length < 2;
       updatePlayIcon();
     } catch (e) {
       console.error(e);
@@ -227,14 +333,70 @@
     }
   }
 
+  function renderList() {
+    listEl.innerHTML = "";
+    names.forEach((n, i) => {
+      const li = document.createElement("li");
+      li.innerHTML = '<span class="n"></span><span class="t"></span>';
+      li.children[0].textContent = i + 1;
+      li.children[1].textContent = n;
+      li.addEventListener("click", () => playIndex(i));
+      listEl.appendChild(li);
+    });
+    listHead.classList.toggle("hidden", names.length < 2);
+    countEl.textContent = names.length + " bài";
+    listEl.style.display = names.length < 2 ? "none" : "";
+  }
+
+  function refreshSongUI() {
+    if (!seq) return;
+    songEl.textContent = currentName();
+    [...listEl.children].forEach((li, i) => li.classList.toggle("current", i === seq.songIndex));
+    const cur = listEl.children[seq.songIndex];
+    if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: "nearest" });
+    updateMediaSession();
+  }
+
+  function playIndex(i) {
+    if (!seq || i < 0 || i >= names.length) return;
+    unlockAudio();
+    seq.songIndex = i;
+    seq.play();
+    setTimeout(() => { refreshSongUI(); updatePlayIcon(); }, 60);
+  }
+  function step(dir) {
+    if (!seq || names.length < 2) return;
+    playIndex((seq.songIndex + dir + names.length) % names.length);
+  }
+
+  function togglePlay(forcePlay) {
+    if (!seq) return;
+    unlockAudio();
+    const wantPlay = forcePlay === undefined ? seq.paused : forcePlay;
+    if (wantPlay) {
+      if (seq.isFinished) seq.currentTime = 0;
+      seq.play();
+    } else seq.pause();
+    updatePlayIcon();
+  }
+  function stopPlayback() {
+    if (!seq) return;
+    seq.pause();
+    seq.currentTime = 0;
+    updatePlayIcon();
+    statusEl.textContent = "Đã dừng";
+  }
+
   function updatePlayIcon() {
     const paused = !seq || seq.paused;
     $("icoPlay").style.display = paused ? "" : "none";
     $("icoPause").style.display = paused ? "none" : "";
-    if (seq) statusEl.textContent = paused ? "Tạm dừng" : "Đang phát";
+    if (seq) statusEl.textContent = paused ? "Tạm dừng" : (names.length > 1 ? `Đang phát ${seq.songIndex + 1}/${names.length}` : "Đang phát (lặp lại)");
+    if ("mediaSession" in navigator && seq) { try { navigator.mediaSession.playbackState = paused ? "paused" : "playing"; } catch {} }
   }
 
-  function tick() {
+  let lastPos = 0;
+  function tick(now) {
     if (seq && !seeking) {
       const d = seq.duration || 0, t = Math.min(seq.currentTime, d);
       curEl.textContent = fmt(t);
@@ -242,32 +404,24 @@
       seek.value = d ? Math.round(t / d * 1000) : 0;
       const shouldBePaused = seq.paused;
       if (($("icoPlay").style.display === "none") === shouldBePaused) updatePlayIcon();
+      if (now - lastPos > 1000 && d && "mediaSession" in navigator && navigator.mediaSession.setPositionState) {
+        lastPos = now;
+        try { navigator.mediaSession.setPositionState({ duration: d, position: t, playbackRate: 1 }); } catch {}
+      }
     }
     requestAnimationFrame(tick);
   }
 
   // Sự kiện giao diện
-  fileInput.addEventListener("change", () => { playFile(fileInput.files[0]); fileInput.value = ""; });
+  fileInput.addEventListener("change", () => { playFiles(fileInput.files); fileInput.value = ""; });
   ["dragenter", "dragover"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); }));
   ["dragleave", "drop"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
-  drop.addEventListener("drop", (e) => playFile(e.dataTransfer.files[0]));
+  drop.addEventListener("drop", (e) => playFiles(e.dataTransfer.files));
 
-  playBtn.addEventListener("click", async () => {
-    if (!seq) return;
-    if (ctx.state === "suspended") await ctx.resume();
-    if (seq.paused) {
-      if (seq.isFinished) seq.currentTime = 0;
-      seq.play();
-    } else seq.pause();
-    updatePlayIcon();
-  });
-  stopBtn.addEventListener("click", () => {
-    if (!seq) return;
-    seq.pause();
-    seq.currentTime = 0;
-    updatePlayIcon();
-    statusEl.textContent = "Đã dừng";
-  });
+  playBtn.addEventListener("click", () => togglePlay());
+  stopBtn.addEventListener("click", stopPlayback);
+  prevBtn.addEventListener("click", () => step(-1));
+  nextBtn.addEventListener("click", () => step(1));
   seek.addEventListener("input", () => { seeking = true; curEl.textContent = fmt(seek.value / 1000 * (seq?.duration || 0)); });
   seek.addEventListener("change", () => {
     if (seq) seq.currentTime = seek.value / 1000 * seq.duration;
@@ -280,7 +434,7 @@
     .then((buf) => {
       soundFont = buf;
       loadBar.style.width = "100%";
-      statusEl.textContent = "Sẵn sàng — hãy chọn một file MIDI";
+      statusEl.textContent = "Sẵn sàng — hãy chọn một hoặc nhiều file MIDI";
       drop.classList.remove("disabled");
     })
     .catch((e) => {
