@@ -168,11 +168,26 @@
     return buf.buffer;
   }
 
+  // Mở khoá âm thanh cho iPhone/Safari: phải làm ngay trong lúc người dùng chạm
+  const SILENT = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=";
+  let silentEl = null;
+  function unlockAudio() {
+    if (!ctx) ctx = new AudioContext();
+    if (ctx.state !== "running") ctx.resume();
+    if (!silentEl) {
+      // Phát một đoạn âm thanh im lặng để âm thanh vẫn kêu khi gạt công tắc im lặng
+      silentEl = new Audio(SILENT);
+      silentEl.loop = true;
+      silentEl.play().catch(() => {});
+    }
+  }
+  ["pointerdown", "touchend", "click"].forEach((ev) => drop.addEventListener(ev, unlockAudio));
+
   // 2) Khởi tạo bộ tổng hợp âm thanh (phải sau thao tác của người dùng)
   async function initAudio() {
     if (seq) return;
     statusEl.textContent = "Đang khởi động bộ tổng hợp…";
-    ctx = new AudioContext();
+    unlockAudio();
     await ctx.audioWorklet.addModule(PROCESSOR_URL);
     gain = ctx.createGain();
     gain.gain.value = vol.value / 100;
@@ -197,7 +212,7 @@
     if (!file || !soundFont) return;
     try {
       await initAudio();
-      if (ctx.state === "suspended") await ctx.resume();
+      if (ctx.state !== "running") await ctx.resume();
       songEl.dataset.file = file.name.replace(/\.[^.]+$/, "");
       songEl.textContent = songEl.dataset.file;
       const binary = await file.arrayBuffer();
