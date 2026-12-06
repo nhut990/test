@@ -32,13 +32,13 @@
   button:hover { background:#34343c; }
   button.on { background:var(--accent); border-color:var(--accent); }
   .count { font-size:12px; color:var(--muted); }
-  .kbwrap { overflow-x:auto; border-radius:12px; background:#0c0c0e; padding:10px 10px 14px; -webkit-overflow-scrolling:touch; }
-  .kb { position:relative; display:flex; height:190px; width:max-content; user-select:none; -webkit-user-select:none; touch-action:pan-x; }
-  .w { width:38px; height:100%; background:#f4f4f6; border:1px solid #888; border-top:0; border-radius:0 0 6px 6px;
+  .kbwrap { overflow:hidden; border-radius:12px; background:#0c0c0e; padding:10px 10px 14px; }
+  .kb { --kw:38px; --bw:24px; position:relative; display:flex; height:190px; width:max-content; user-select:none; -webkit-user-select:none; touch-action:none; }
+  .w { width:var(--kw); height:100%; background:#f4f4f6; border:1px solid #888; border-top:0; border-radius:0 0 6px 6px;
        flex:none; position:relative; display:flex; align-items:flex-end; justify-content:center; padding-bottom:6px;
        font-size:10px; color:#999; }
   .w.on { background:#c4b5fd; }
-  .b { position:absolute; top:0; width:24px; height:62%; background:#18181c; border-radius:0 0 5px 5px; z-index:2; border:1px solid #000; }
+  .b { position:absolute; top:0; width:var(--bw); height:62%; background:#18181c; border-radius:0 0 5px 5px; z-index:2; border:1px solid #000; }
   .b.on { background:#6d4bd1; }
   .hint { margin-top:10px; font-size:12px; color:var(--muted); line-height:1.5; }
 </style>
@@ -58,7 +58,7 @@
   <div class="row">
     <label>Âm lượng <input type="range" id="vol" min="0" max="100" value="80"></label>
     <label>Lực nhấn <input type="range" id="vel" min="20" max="127" value="96"></label>
-    <label>Vang <input type="range" id="rev" min="0" max="60" value="18"></label>
+    <label>Vang <input type="range" id="rev" min="0" max="80" value="32"></label>
     <label>Pedal ngân <input type="range" id="susLen" min="5" max="60" value="25"></label>
     <button id="sus" type="button">Sustain: tắt</button>
     <button id="octDn" type="button">Octave −</button>
@@ -68,7 +68,11 @@
   </div>
 
   <div class="kbwrap" id="kbwrap"><div class="kb" id="kb"></div></div>
-  <div class="hint">Phím máy tính: hàng Z S X D C V G B H N J M = một octave thấp, hàng Q 2 W 3 E R 5 T 6 Y 7 U = octave kế tiếp. Trên điện thoại có thể vuốt ngang để cuộn bàn phím.</div>
+  <div class="row" style="margin-top:12px">
+    <label style="flex:2 1 220px">Kéo bàn phím <input type="range" id="pan" min="0" max="1000" value="0" style="flex:1;min-width:80px"></label>
+    <label style="flex:1 1 160px">Thu phóng <input type="range" id="zoom" min="22" max="90" value="38" style="flex:1;min-width:80px"></label>
+  </div>
+  <div class="hint">Phím máy tính: hàng Z S X D C V G B H N J M = một octave thấp, hàng Q 2 W 3 E R 5 T 6 Y 7 U = octave kế tiếp. Mỗi lần chạm chỉ chơi một phím; dùng thanh "Kéo bàn phím" để di chuyển và "Thu phóng" để đổi kích thước phím.</div>
 </main>
 
 <audio id="out" playsinline style="display:none"></audio>
@@ -148,7 +152,7 @@
       bus = ctx.createGain();
       bus.connect(gain);
       const conv = ctx.createConvolver();
-      const len = Math.floor(ctx.sampleRate * 1.6);
+      const len = Math.floor(ctx.sampleRate * 2.0);
       const ir = ctx.createBuffer(2, len, ctx.sampleRate);
       for (let c = 0; c < 2; c++) {
         const d = ir.getChannelData(c);
@@ -160,14 +164,10 @@
       wet = ctx.createGain();
       wet.gain.value = $("rev").value / 100;
       bus.connect(conv); conv.connect(lp); lp.connect(wet); wet.connect(gain);
-      try {
-        streamDest = ctx.createMediaStreamDestination();
-        gain.connect(streamDest);
-        outEl.srcObject = streamDest.stream;
-      } catch { streamDest = null; gain.connect(ctx.destination); }
+      // Nối thẳng ra loa (không đi vòng qua thẻ <audio>/MediaStream) để độ trễ thấp nhất
+      gain.connect(ctx.destination);
     }
     if (ctx.state !== "running") ctx.resume().catch(() => {});
-    if (streamDest && outEl.paused) outEl.play().catch(() => {});
   }
   ["pointerdown","touchend","click","keydown"].forEach((ev) => window.addEventListener(ev, unlockAudio, { passive: true }));
 
@@ -231,7 +231,7 @@
   //  - nhả phím (pedal tắt): giữ thêm MIN_HOLD ms rồi mới nhả → đuôi nốt mềm, không bị cụt
   //  - nhả phím (pedal bật): nốt ngân tối đa "Pedal ngân" giây rồi tắt dần
   //  - nhả pedal: các nốt đang ngân được giảm âm nhanh trong PEDAL_DAMP ms
-  const MIN_HOLD = 170, PEDAL_DAMP = 350;
+  const MIN_HOLD = 520, PEDAL_DAMP = 350;
   const susMs = () => Number($("susLen").value) * 100;
   const pending = new Map();   // "ch:note" -> { id, due }
 
@@ -288,7 +288,7 @@
       el.dataset.note = n;
       if (isBlack(n)) {
         el.className = "b";
-        el.style.left = (whiteIndex * 38 - 12) + "px";
+        el.style.left = `calc(var(--kw) * ${whiteIndex} - var(--bw) / 2)`;
       } else {
         el.className = "w";
         if (n % 12 === 0) el.textContent = noteName(n);
@@ -313,14 +313,26 @@
     ptr.set(e.pointerId, n);
     press("p" + e.pointerId, n);
   });
-  kb.addEventListener("pointermove", (e) => {
-    if (!ptr.has(e.pointerId)) return;
-    const n = noteAt(e.clientX, e.clientY);
-    if (n == null || n === ptr.get(e.pointerId)) return;
-    release("p" + e.pointerId);
-    ptr.set(e.pointerId, n);
-    press("p" + e.pointerId, n);
-  });
+  // Thanh kéo bàn phím + thu phóng (thay cho việc vuốt/trượt ngón khi đang chơi)
+  const maxScroll = () => Math.max(0, kbwrap.scrollWidth - kbwrap.clientWidth);
+  function syncPan() { $("pan").value = maxScroll() ? Math.round(kbwrap.scrollLeft / maxScroll() * 1000) : 0; }
+  function applyZoom() {
+    const ratio = maxScroll() ? kbwrap.scrollLeft / maxScroll() : 0;
+    const kw = Number($("zoom").value);
+    kb.style.setProperty("--kw", kw + "px");
+    kb.style.setProperty("--bw", Math.round(kw * 0.62) + "px");
+    kbwrap.scrollLeft = ratio * maxScroll();
+    syncPan();
+  }
+  function centerOnC4() {
+    const kw = Number($("zoom").value);
+    kbwrap.scrollLeft = Math.max(0, 23 * kw + kw * 3.5 - kbwrap.clientWidth / 2);
+    syncPan();
+  }
+  $("pan").addEventListener("input", () => { kbwrap.scrollLeft = Number($("pan").value) / 1000 * maxScroll(); });
+  $("zoom").addEventListener("input", applyZoom);
+  window.addEventListener("resize", () => { applyZoom(); });
+
   const up = (e) => { if (ptr.has(e.pointerId)) { release("p" + e.pointerId); ptr.delete(e.pointerId); } };
   window.addEventListener("pointerup", up);
   window.addEventListener("pointercancel", up);
@@ -387,7 +399,7 @@
     qEl.disabled = presetSel.disabled = false;
     statusEl.textContent = "Sẵn sàng — chọn âm sắc rồi chơi";
     // cuộn tới quãng giữa (C4)
-    kbwrap.scrollLeft = Math.max(0, (23 * 38) - kbwrap.clientWidth / 2 + 120);
+    centerOnC4();
   }
 
   loadSoundFont()
