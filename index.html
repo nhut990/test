@@ -2,469 +2,397 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Đàn Piano</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Piano SF3</title>
 <style>
-  :root {
-    --bg: #121214; --card: #1d1d21; --line: #2e2e34;
-    --text: #ececf0; --muted: #9a9aa4;
-    --accent: #8b5cf6; --accent-2: #a78bfa;
+  :root { --bg:#121214; --card:#1d1d21; --line:#2e2e34; --text:#ececf0; --muted:#9a9aa4; --accent:#8b5cf6; --accent-2:#a78bfa; }
+  * { box-sizing: border-box; }
+  html, body { -webkit-text-size-adjust:100%; overscroll-behavior:none; }
+  /* Chống chọn chữ / hiện menu sao chép / sáng nền khi chạm trên iOS */
+  body, .app, button, .kb, .kb * {
+    -webkit-user-select:none; user-select:none;
+    -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent;
   }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; }
-  body {
-    min-height: 100vh; background: var(--bg); color: var(--text);
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
-    display: flex; justify-content: center;
-  }
-  .app { width: 100%; max-width: 1000px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px; }
-  h1 { margin: 0 0 2px; font-size: 20px; }
-  .status { color: var(--muted); font-size: 13px; min-height: 18px; }
-  .loadbar { height: 4px; background: var(--line); border-radius: 4px; overflow: hidden; margin: 8px 0 14px; }
-  .loadbar > div { height: 100%; width: 0; background: var(--accent); transition: width .2s; }
-
-  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 10px; }
-  .lbl { color: var(--muted); font-size: 12px; }
-  select {
-    flex: 1; min-width: 0; width: 100%;
-    background: #26262c; color: var(--text); border: 1px solid var(--line);
-    border-radius: 10px; padding: 10px 12px; font-size: 15px; font-weight: 600;
-  }
-  select.small { flex: none; width: auto; padding: 8px 10px; font-size: 13px; }
-  .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
-  .chip {
-    flex: none; border: 1px solid var(--line); background: #26262c; color: var(--text);
-    border-radius: 999px; padding: 7px 12px; font-size: 13px; cursor: pointer;
-  }
-  .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
-  button.btn {
-    border: 1px solid var(--line); background: #26262c; color: var(--text);
-    border-radius: 10px; padding: 8px 12px; font-size: 13px; cursor: pointer; min-width: 38px;
-  }
-  button.btn:active { transform: scale(.96); }
-  button.btn.on { background: var(--accent); border-color: var(--accent); color: #fff; }
-  button:disabled, select:disabled { opacity: .4; cursor: default; }
-  .val { min-width: 54px; text-align: center; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
-  input[type=range] { accent-color: var(--accent); flex: 1; min-width: 90px; }
-  .grow { flex: 1; }
-
-  /* Bàn phím */
-  .kbwrap { margin-top: 14px; border-radius: 12px; overflow: hidden; background: #0c0c0e; padding: 8px 6px 6px; }
-  .kb {
-    position: relative; display: flex; width: 100%; height: clamp(150px, 36vh, 280px);
-    touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
-  }
-  .kb.off { opacity: .5; pointer-events: none; }
-  .w {
-    flex: 1; position: relative; min-width: 0;
-    background: linear-gradient(#fbfbfd, #e9e9ef);
-    border: 1px solid #b9b9c4; border-top: 0; border-radius: 0 0 7px 7px;
-    display: flex; align-items: flex-end; justify-content: center;
-    color: #8a8a96; font-size: 10px; padding-bottom: 6px;
-  }
-  .w.down { background: linear-gradient(#d9ccff, #b79fff); }
-  .b {
-    position: absolute; top: 0; height: 62%; z-index: 2;
-    background: linear-gradient(#2b2b32, #0e0e12);
-    border: 1px solid #000; border-top: 0; border-radius: 0 0 5px 5px;
-    box-shadow: 0 3px 5px rgba(0,0,0,.5);
-  }
-  .b.down { background: linear-gradient(#8b5cf6, #5b34c9); }
-  .hint { color: var(--muted); font-size: 12px; margin-top: 10px; line-height: 1.5; }
-  .hint b { color: var(--text); font-weight: 600; }
+  input[type=search] { -webkit-user-select:text; user-select:text; }
+  button, input[type=range], select { touch-action:manipulation; }
+  body { margin:0; min-height:100vh; background:var(--bg); color:var(--text);
+    font-family: system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; padding:16px; display:grid; place-items:center; }
+  .app { width:100%; max-width:980px; background:var(--card); border:1px solid var(--line); border-radius:18px; padding:20px; }
+  h1 { margin:0 0 4px; font-size:20px; }
+  .status { color:var(--muted); font-size:13px; min-height:18px; }
+  .bar { height:4px; background:var(--line); border-radius:4px; overflow:hidden; margin:10px 0 16px; }
+  .bar > div { height:100%; width:0; background:var(--accent); transition:width .2s; }
+  .row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:12px; }
+  .row label { font-size:12px; color:var(--muted); display:flex; align-items:center; gap:8px; }
+  input[type=search], select { background:#26262c; color:var(--text); border:1px solid var(--line); border-radius:10px; padding:9px 10px; font-size:16px; min-width:0; }
+  input[type=search] { flex:1 1 160px; }
+  select { flex:2 1 240px; }
+  input[type=range] { accent-color:var(--accent); }
+  button { border:1px solid var(--line); background:#26262c; color:var(--text); border-radius:10px; padding:8px 12px; font-size:13px; cursor:pointer; }
+  button:hover { background:#34343c; }
+  button.on { background:var(--accent); border-color:var(--accent); }
+  .count { font-size:12px; color:var(--muted); }
+  .kbwrap { overflow-x:auto; border-radius:12px; background:#0c0c0e; padding:10px 10px 14px; -webkit-overflow-scrolling:touch; }
+  .kb { position:relative; display:flex; height:190px; width:max-content; user-select:none; -webkit-user-select:none; touch-action:pan-x; }
+  .w { width:38px; height:100%; background:#f4f4f6; border:1px solid #888; border-top:0; border-radius:0 0 6px 6px;
+       flex:none; position:relative; display:flex; align-items:flex-end; justify-content:center; padding-bottom:6px;
+       font-size:10px; color:#999; }
+  .w.on { background:#c4b5fd; }
+  .b { position:absolute; top:0; width:24px; height:62%; background:#18181c; border-radius:0 0 5px 5px; z-index:2; border:1px solid #000; }
+  .b.on { background:#6d4bd1; }
+  .hint { margin-top:10px; font-size:12px; color:var(--muted); line-height:1.5; }
 </style>
 </head>
 <body>
 <main class="app">
-  <h1>Đàn Piano</h1>
+  <h1>Piano SF3</h1>
   <div class="status" id="status">Đang tải soundfont…</div>
-  <div class="loadbar"><div id="loadBar"></div></div>
-
-  <div class="lbl">Tiếng đàn</div>
-  <div class="row" style="margin-top:6px"><select id="inst" disabled aria-label="Chọn tiếng đàn"></select></div>
-  <div class="row" style="margin-top:8px"><div class="chips" id="chips"></div></div>
+  <div class="bar"><div id="loadBar"></div></div>
 
   <div class="row">
-    <span class="lbl">Quãng tám</span>
-    <button class="btn" id="octDown">−</button>
-    <span class="val" id="octVal">C3</span>
-    <button class="btn" id="octUp">+</button>
-    <span class="lbl" style="margin-left:6px">Số quãng tám</span>
-    <select id="octCount" class="small">
-      <option value="0">Tự động</option>
-      <option value="1">1</option><option value="2">2</option><option value="3">3</option>
-      <option value="4">4</option><option value="5">5</option><option value="6">6</option>
-    </select>
+    <input type="search" id="q" placeholder="Tìm âm sắc (vd: piano, guitar, drum…)" disabled>
+    <select id="preset" disabled aria-label="Âm sắc"></select>
   </div>
+  <div class="count" id="count" style="margin-bottom:10px"></div>
 
   <div class="row">
-    <span class="lbl">Tone</span>
-    <button class="btn" id="toneDown">−</button>
-    <span class="val" id="toneVal">0</span>
-    <button class="btn" id="toneUp">+</button>
-    <button class="btn" id="toneReset">Gốc</button>
-    <button class="btn" id="pedal" title="Giữ nốt (sustain). Phím Space trên máy tính">Pedal: tắt</button>
-    <button class="btn" id="midiBtn" style="display:none">Kết nối đàn MIDI</button>
+    <label>Âm lượng <input type="range" id="vol" min="0" max="100" value="80"></label>
+    <label>Lực nhấn <input type="range" id="vel" min="20" max="127" value="96"></label>
+    <label>Vang <input type="range" id="rev" min="0" max="60" value="18"></label>
+    <label>Pedal ngân <input type="range" id="susLen" min="5" max="60" value="25"></label>
+    <button id="sus" type="button">Sustain: tắt</button>
+    <button id="octDn" type="button">Octave −</button>
+    <span id="octVal" class="count">Phím máy tính: C3</span>
+    <button id="octUp" type="button">Octave +</button>
+    <button id="midiBtn" type="button">Bật MIDI keyboard</button>
   </div>
 
-  <div class="row">
-    <span class="lbl">Âm lượng</span>
-    <input type="range" id="vol" min="0" max="100" value="85">
-  </div>
-
-  <div class="kbwrap"><div class="kb off" id="kb"></div></div>
-
-  <div class="hint">
-    Chạm hoặc lướt ngón tay trên phím; chạm vị trí càng thấp trên phím thì nốt càng mạnh. Chạm nhiều ngón để đánh hợp âm.<br>
-    <b>Bàn phím máy tính:</b> hàng Z S X D C V G B H N J M là quãng tám hiện tại, hàng Q 2 W 3 E R 5 T 6 Y 7 U là quãng tám kế tiếp.
-    Space = pedal, mũi tên ← → = đổi quãng tám.
-  </div>
+  <div class="kbwrap" id="kbwrap"><div class="kb" id="kb"></div></div>
+  <div class="hint">Phím máy tính: hàng Z S X D C V G B H N J M = một octave thấp, hàng Q 2 W 3 E R 5 T 6 Y 7 U = octave kế tiếp. Trên điện thoại có thể vuốt ngang để cuộn bàn phím.</div>
 </main>
 
-<audio id="keep" playsinline style="display:none"></audio>
+<audio id="out" playsinline style="display:none"></audio>
 
-<!-- Thư viện tự lưu trữ trên GitHub Pages của bạn (cùng bộ với trang MIDI Player) -->
 <script type="importmap">
-{
-  "imports": {
-    "spessasynth_lib": "https://nhut990.github.io/SpessaSynth/spessasynth-demo-songs/midi-lib/lib_index.js",
-    "spessasynth_core": "https://nhut990.github.io/SpessaSynth/spessasynth-demo-songs/midi-lib/core_esm.js"
-  }
-}
+{ "imports": {
+  "spessasynth_lib": "https://cdn.jsdelivr.net/npm/spessasynth_lib@4.2.14/dist/index.js",
+  "spessasynth_core": "https://cdn.jsdelivr.net/npm/spessasynth_core@4.2.11/+esm"
+} }
 </script>
 <script type="module">
   import { WorkletSynthesizer } from "spessasynth_lib";
 
   const SITE = "https://nhut990.github.io/SpessaSynth/";
   const SOUNDFONT_URL = SITE + "soundfonts/GeneralUserGS.sf3";
-  const PROCESSOR_URL = SITE + "spessasynth-demo-songs/midi-lib/spessasynth_processor.min.js";
-  const SF_BYTES = 8423728;   // dung lượng thật sau giải nén (GitHub gửi bản gzip nhỏ hơn)
-  const CH = 0;               // kênh MIDI dùng để chơi đàn
+  const PROCESSOR_URL = "https://cdn.jsdelivr.net/npm/spessasynth_lib@4.2.14/dist/spessasynth_processor.min.js";
 
   const $ = (id) => document.getElementById(id);
-  const statusEl = $("status"), loadBar = $("loadBar"), kb = $("kb"), inst = $("inst"), chipsEl = $("chips");
+  const statusEl = $("status"), loadBar = $("loadBar"), qEl = $("q"), presetSel = $("preset"), countEl = $("count");
+  const outEl = $("out"), kb = $("kb"), kbwrap = $("kbwrap");
 
-  let ctx, gain, synth, ready = false;
-  let tone = 0, octave = 3, octCountSetting = 0, pedalOn = false, pedalKey = false;
+  let soundFont = null, ctx, gain, bus, wet, streamDest, synth, ready = false;
+  let presets = [];          // [{ name, bank, lsb, program, drum }]
+  let current = null;        // preset đang chọn
+  let sustain = false, baseNote = 48; // phím Z = C3
+  const held = new Map();    // khoá (ví dụ "p12" hay "k:z") -> { note, ch }
+
+  const NOTE_NAMES = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+  const isBlack = (n) => [1,3,6,8,10].includes(n % 12);
+  const noteName = (n) => NOTE_NAMES[n % 12] + (Math.floor(n / 12) - 1);
+
+  // ---------- Chống zoom / chọn chữ trên Safari iOS ----------
+  const elOf = (n) => (n && n.nodeType === 1 ? n : n && n.parentElement);
+  let lastTouchEnd = 0;
+  document.addEventListener("touchend", (e) => {
+    const now = Date.now(), t = elOf(e.target);
+    // chạm đúp trên bàn phím sẽ không phóng to; các nút/slider vẫn bấm nhanh bình thường
+    if (now - lastTouchEnd < 350 && t && t.closest(".kbwrap")) e.preventDefault();
+    lastTouchEnd = now;
+  }, { passive: false });
+  ["gesturestart", "gesturechange", "gestureend"].forEach((ev) =>
+    document.addEventListener(ev, (e) => e.preventDefault()));
+  document.addEventListener("dblclick", (e) => e.preventDefault());
+  document.addEventListener("contextmenu", (e) => { const t = elOf(e.target); if (!(t && t.closest("input"))) e.preventDefault(); });
+  document.addEventListener("selectstart", (e) => { const t = elOf(e.target); if (!(t && t.closest("input"))) e.preventDefault(); });
 
   // ---------- Tải soundfont ----------
   async function loadSoundFont() {
     const res = await fetch(SOUNDFONT_URL);
     if (!res.ok) throw new Error("HTTP " + res.status);
+    const total = Number(res.headers.get("content-length")) || 0;
     const reader = res.body.getReader();
     const chunks = []; let got = 0;
     for (;;) {
       const { done, value } = await reader.read();
       if (done) break;
       chunks.push(value); got += value.length;
-      loadBar.style.width = Math.min(99, got / SF_BYTES * 100).toFixed(1) + "%";
-      statusEl.textContent = `Đang tải soundfont… ${(got / 1048576).toFixed(1)} MB`;
+      if (total) {
+        loadBar.style.width = Math.min(100, got / total * 100).toFixed(1) + "%";
+        statusEl.textContent = `Đang tải soundfont… ${(got/1048576).toFixed(1)} / ${(total/1048576).toFixed(1)} MB`;
+      }
     }
     const buf = new Uint8Array(got); let off = 0;
     for (const c of chunks) { buf.set(c, off); off += c.length; }
     return buf.buffer;
   }
 
-  // ---------- Âm thanh ----------
-  function ensureCtx() {
+  // ---------- Âm thanh (giữ nguyên cách làm cho Safari/iPhone) ----------
+  function unlockAudio() {
     try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch {}
     if (!ctx) {
-      // "interactive": độ trễ thấp nhất để bấm phím là có tiếng ngay
       ctx = new AudioContext({ latencyHint: "interactive" });
       gain = ctx.createGain();
       gain.gain.value = $("vol").value / 100;
-      gain.connect(ctx.destination);
-    }
-  }
-  function wake() {
-    if (ctx && ctx.state !== "running") ctx.resume().catch(() => {});
-  }
-  ["pointerdown", "touchend", "keydown", "click"].forEach((ev) => window.addEventListener(ev, wake, { passive: true }));
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) wake(); });
 
-  // ---------- Danh sách tiếng đàn ----------
-  const GM_FAMILIES = ["Piano", "Gõ âm cao", "Organ", "Guitar", "Bass", "Dây (solo)", "Dây (hợp xướng)", "Kèn đồng",
-    "Kèn lưỡi gà", "Sáo / ống", "Synth Lead", "Synth Pad", "Synth FX", "Dân tộc", "Gõ", "Hiệu ứng"];
-  const GM_NAMES = ["Acoustic Grand Piano","Bright Acoustic Piano","Electric Grand Piano","Honky-tonk Piano","Electric Piano 1","Electric Piano 2","Harpsichord","Clavinet",
-    "Celesta","Glockenspiel","Music Box","Vibraphone","Marimba","Xylophone","Tubular Bells","Dulcimer",
-    "Drawbar Organ","Percussive Organ","Rock Organ","Church Organ","Reed Organ","Accordion","Harmonica","Tango Accordion",
-    "Nylon Guitar","Steel Guitar","Jazz Guitar","Clean Guitar","Muted Guitar","Overdriven Guitar","Distortion Guitar","Guitar Harmonics",
-    "Acoustic Bass","Fingered Bass","Picked Bass","Fretless Bass","Slap Bass 1","Slap Bass 2","Synth Bass 1","Synth Bass 2",
-    "Violin","Viola","Cello","Contrabass","Tremolo Strings","Pizzicato Strings","Orchestral Harp","Timpani",
-    "String Ensemble 1","String Ensemble 2","Synth Strings 1","Synth Strings 2","Choir Aahs","Voice Oohs","Synth Voice","Orchestra Hit",
-    "Trumpet","Trombone","Tuba","Muted Trumpet","French Horn","Brass Section","Synth Brass 1","Synth Brass 2",
-    "Soprano Sax","Alto Sax","Tenor Sax","Baritone Sax","Oboe","English Horn","Bassoon","Clarinet",
-    "Piccolo","Flute","Recorder","Pan Flute","Blown Bottle","Shakuhachi","Whistle","Ocarina",
-    "Square Lead","Sawtooth Lead","Calliope Lead","Chiff Lead","Charang Lead","Voice Lead","Fifths Lead","Bass + Lead",
-    "New Age Pad","Warm Pad","Polysynth Pad","Choir Pad","Bowed Pad","Metallic Pad","Halo Pad","Sweep Pad",
-    "Rain FX","Soundtrack FX","Crystal FX","Atmosphere FX","Brightness FX","Goblins FX","Echoes FX","Sci-Fi FX",
-    "Sitar","Banjo","Shamisen","Koto","Kalimba","Bagpipe","Fiddle","Shanai",
-    "Tinkle Bell","Agogo","Steel Drums","Woodblock","Taiko Drum","Melodic Tom","Synth Drum","Reverse Cymbal",
-    "Guitar Fret Noise","Breath Noise","Seashore","Bird Tweet","Telephone Ring","Helicopter","Applause","Gunshot"];
-
-  const QUICK = [
-    ["Piano", "0:0:0"], ["Piano điện", "0:0:4"], ["Organ", "0:0:19"], ["Guitar", "0:0:24"],
-    ["Đàn dây", "0:0:48"], ["Violin", "0:0:40"], ["Harp", "0:0:46"], ["Sáo", "0:0:73"],
-    ["Marimba", "0:0:12"], ["Hộp nhạc", "0:0:10"], ["Synth", "0:0:81"]
-  ];
-
-  function buildInstrumentList() {
-    inst.innerHTML = "";
-    // Nếu soundfont báo được danh sách preset thật thì dùng (có cả biến thể), nếu không thì dùng bảng GM
-    let list = (synth && synth.presetList || []).filter((p) => !p.isAnyDrums && !p.isGMGSDrum);
-    if (!list.length) list = GM_NAMES.map((n, i) => ({ bankMSB: 0, bankLSB: 0, program: i, name: n }));
-    list.sort((a, b) => a.program - b.program || (a.bankMSB * 128 + a.bankLSB) - (b.bankMSB * 128 + b.bankLSB));
-    const groups = new Map();
-    for (const p of list) {
-      const f = p.program >> 3;
-      if (!groups.has(f)) {
-        const g = document.createElement("optgroup"); g.label = GM_FAMILIES[f]; groups.set(f, g); inst.appendChild(g);
+      // Đường âm: synth → bus → (khô) gain, và bus → vang phòng nhỏ → gain
+      bus = ctx.createGain();
+      bus.connect(gain);
+      const conv = ctx.createConvolver();
+      const len = Math.floor(ctx.sampleRate * 1.6);
+      const ir = ctx.createBuffer(2, len, ctx.sampleRate);
+      for (let c = 0; c < 2; c++) {
+        const d = ir.getChannelData(c);
+        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2);
       }
+      conv.buffer = ir;
+      const lp = ctx.createBiquadFilter();
+      lp.type = "lowpass"; lp.frequency.value = 4500;   // vang êm, không chói
+      wet = ctx.createGain();
+      wet.gain.value = $("rev").value / 100;
+      bus.connect(conv); conv.connect(lp); lp.connect(wet); wet.connect(gain);
+      try {
+        streamDest = ctx.createMediaStreamDestination();
+        gain.connect(streamDest);
+        outEl.srcObject = streamDest.stream;
+      } catch { streamDest = null; gain.connect(ctx.destination); }
+    }
+    if (ctx.state !== "running") ctx.resume().catch(() => {});
+    if (streamDest && outEl.paused) outEl.play().catch(() => {});
+  }
+  ["pointerdown","touchend","click","keydown"].forEach((ev) => window.addEventListener(ev, unlockAudio, { passive: true }));
+
+  // ---------- Danh sách preset ----------
+  function readPresets() {
+    const raw = synth.presetList || synth.soundBankManager?.presetList || [];
+    const list = [...raw].map((p) => ({
+      name: p.name || "(không tên)",
+      bank: p.bankMSB ?? p.bank ?? 0,
+      lsb: p.bankLSB ?? 0,
+      program: p.program ?? 0,
+      drum: !!(p.isGMGSDrum ?? p.isDrum ?? p.isAnyDrums ?? false)
+    }));
+    list.sort((a, b) => (a.drum - b.drum) || (a.bank - b.bank) || (a.lsb - b.lsb) || (a.program - b.program));
+    presets = list;
+    renderPresets();
+  }
+
+  function renderPresets() {
+    const f = qEl.value.trim().toLowerCase();
+    const prev = current ? presets.indexOf(current) : -1;
+    presetSel.innerHTML = "";
+    let shown = 0, group = null, label = "";
+    presets.forEach((p, i) => {
+      if (f && !p.name.toLowerCase().includes(f)) return;
+      const lb = p.drum ? "Bộ trống (Drum kits)" : `Bank ${p.bank}${p.lsb ? "." + p.lsb : ""}`;
+      if (lb !== label) { group = document.createElement("optgroup"); group.label = lb; presetSel.appendChild(group); label = lb; }
       const o = document.createElement("option");
-      o.value = `${p.bankMSB}:${p.bankLSB}:${p.program}`;
-      const base = `${p.program + 1}. ${p.name || GM_NAMES[p.program]}`;
-      o.textContent = p.bankMSB === 0 && p.bankLSB === 0 ? base : `${base}  ·  bank ${p.bankMSB}${p.bankLSB ? "/" + p.bankLSB : ""}`;
-      groups.get(f).appendChild(o);
-    }
-    chipsEl.innerHTML = "";
-    for (const [name, v] of QUICK) {
-      const b = document.createElement("button");
-      b.className = "chip"; b.textContent = name; b.dataset.v = v;
-      b.addEventListener("click", () => { inst.value = v; if (inst.value === v) setInstrument(v); });
-      chipsEl.appendChild(b);
-    }
+      o.value = String(i);
+      o.textContent = `${p.program + 1}. ${p.name}`;
+      group.appendChild(o);
+      shown++;
+    });
+    countEl.textContent = `${shown} / ${presets.length} âm sắc`;
+    if (prev >= 0 && [...presetSel.options].some((o) => o.value === String(prev))) presetSel.value = String(prev);
+    else if (!current && presetSel.options.length) { presetSel.selectedIndex = 0; choosePreset(Number(presetSel.value)); }
   }
-  function setInstrument(v) {
-    const [msb, lsb, prog] = v.split(":").map(Number);
-    if (!synth) return;
-    synth.controllerChange(CH, 0, msb);
-    synth.controllerChange(CH, 32, lsb);
-    synth.programChange(CH, prog);
-    inst.value = v;
-    [...chipsEl.children].forEach((c) => c.classList.toggle("on", c.dataset.v === v));
-  }
-  inst.addEventListener("change", () => setInstrument(inst.value));
 
-  // ---------- Bàn phím ----------
-  const BLACK = new Set([1, 3, 6, 8, 10]);
-  const NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
-  const keyEls = new Map();     // note -> element
-  const heldCount = new Map();  // note -> số nguồn đang giữ
+  const chOf = () => (current && current.drum ? 9 : 0);
 
-  function octaveCount() {
-    if (octCountSetting) return octCountSetting;
-    const w = kb.parentElement.clientWidth || window.innerWidth;
-    return w < 520 ? 2 : w < 820 ? 3 : w < 1100 ? 4 : 5;
-  }
-  function startNote() { return 12 * (octave + 1); }
-
-  function buildKeyboard() {
+  function choosePreset(i) {
+    const p = presets[i];
+    if (!p || !synth) return;
     releaseAll();
-    const n = octaveCount();
-    octave = Math.max(0, Math.min(octave, 9 - n));   // giữ trong phạm vi MIDI 0-127
-    const start = startNote(), end = start + 12 * n;
-    kb.innerHTML = ""; keyEls.clear();
-    let whites = 0;
-    for (let m = start; m <= end; m++) if (!BLACK.has(m % 12)) whites++;
-    const wPct = 100 / whites;
-    let wi = 0;
-    for (let m = start; m <= end; m++) {
-      const el = document.createElement("div");
-      el.dataset.note = m;
-      if (BLACK.has(m % 12)) {
-        el.className = "b";
-        const bw = wPct * 0.62;
-        el.style.width = bw + "%";
-        el.style.left = (wi * wPct - bw / 2) + "%";
-      } else {
-        el.className = "w";
-        if (m % 12 === 0) el.textContent = "C" + (Math.floor(m / 12) - 1);
-        wi++;
-      }
-      keyEls.set(m, el);
-      kb.appendChild(el);
+    current = p;
+    if (!p.drum) {
+      synth.controllerChange(0, 0, p.bank);
+      synth.controllerChange(0, 32, p.lsb);
+      synth.programChange(0, p.program);
+    } else {
+      synth.programChange(9, p.program);
     }
-    $("octVal").textContent = "C" + octave;
+    statusEl.textContent = `Âm sắc: ${p.name}`;
   }
 
-  function setDown(note, on) {
-    const el = keyEls.get(note);
-    if (el) el.classList.toggle("down", on);
+  presetSel.addEventListener("change", () => choosePreset(Number(presetSel.value)));
+  qEl.addEventListener("input", renderPresets);
+
+  // ---------- Phát nốt ----------
+  // Không dùng CC64 của soundfont (ngân vô hạn / nhả đột ngột). Tự quản lý "búa giảm âm":
+  //  - nhả phím (pedal tắt): giữ thêm MIN_HOLD ms rồi mới nhả → đuôi nốt mềm, không bị cụt
+  //  - nhả phím (pedal bật): nốt ngân tối đa "Pedal ngân" giây rồi tắt dần
+  //  - nhả pedal: các nốt đang ngân được giảm âm nhanh trong PEDAL_DAMP ms
+  const MIN_HOLD = 170, PEDAL_DAMP = 350;
+  const susMs = () => Number($("susLen").value) * 100;
+  const pending = new Map();   // "ch:note" -> { id, due }
+
+  function scheduleOff(ch, note, ms) {
+    const k = ch + ":" + note;
+    const old = pending.get(k);
+    if (old) clearTimeout(old.id);
+    const id = setTimeout(() => { pending.delete(k); try { synth.noteOff(ch, note); } catch {} }, ms);
+    pending.set(k, { id, due: performance.now() + ms });
   }
-  function pressNote(note, vel) {
-    if (!ready) return;
-    const c = heldCount.get(note) || 0;
-    heldCount.set(note, c + 1);
-    if (c === 0) { setDown(note, true); }
-    synth.noteOn(CH, note, vel);
+  function dampPending() {
+    const now = performance.now();
+    for (const [k, p] of [...pending]) {
+      if (p.due - now > PEDAL_DAMP) {
+        const [ch, note] = k.split(":").map(Number);
+        scheduleOff(ch, note, PEDAL_DAMP);
+      }
+    }
   }
-  function releaseNote(note) {
-    const c = heldCount.get(note) || 0;
-    if (c <= 0) return;
-    if (c === 1) { heldCount.delete(note); setDown(note, false); synth.noteOff(CH, note); }
-    else heldCount.set(note, c - 1);
+
+  function press(key, note) {
+    if (!ready || held.has(key)) return;
+    const ch = chOf(), k = ch + ":" + note;
+    const old = pending.get(k);
+    if (old) { clearTimeout(old.id); pending.delete(k); synth.noteOff(ch, note); }   // đánh lại nốt đang ngân
+    synth.noteOn(ch, note, Number($("vel").value));
+    held.set(key, { note, ch });
+    setKeyUI(note, true);
+  }
+  function release(key) {
+    const h = held.get(key);
+    if (!h) return;
+    held.delete(key);
+    scheduleOff(h.ch, h.note, sustain ? susMs() : MIN_HOLD);
+    // chỉ tắt đèn nếu không còn nguồn nào giữ nốt này
+    if (![...held.values()].some((x) => x.note === h.note)) setKeyUI(h.note, false);
   }
   function releaseAll() {
-    for (const note of [...heldCount.keys()]) { heldCount.delete(note); setDown(note, false); if (ready) synth.noteOff(CH, note); }
-    pointers.clear(); keys.clear();
+    for (const p of pending.values()) clearTimeout(p.id);
+    pending.clear();
+    held.clear();
+    ptr.clear();
+    try { synth && synth.stopAll(); } catch {}
+    kb.querySelectorAll(".on").forEach((e) => e.classList.remove("on"));
   }
 
-  // --- Chạm / chuột (nhiều ngón, lướt qua phím) ---
-  const pointers = new Map();   // pointerId -> note
-  function noteFromPoint(x, y) {
-    const el = document.elementFromPoint(x, y);
-    const k = el && el.closest && el.closest("[data-note]");
-    return k && kb.contains(k) ? Number(k.dataset.note) : null;
-  }
-  function velocityAt(e, note) {
-    const el = keyEls.get(note); if (!el) return 100;
-    const r = el.getBoundingClientRect();
-    const t = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
-    return Math.round(55 + t * 72);   // 55..127
-  }
-  kb.addEventListener("pointerdown", (e) => {
-    e.preventDefault();
-    const note = noteFromPoint(e.clientX, e.clientY);
-    if (note == null) return;
-    try { kb.setPointerCapture(e.pointerId); } catch {}
-    pointers.set(e.pointerId, note);
-    pressNote(note, velocityAt(e, note));
-  });
-  kb.addEventListener("pointermove", (e) => {
-    if (!pointers.has(e.pointerId)) return;
-    const cur = pointers.get(e.pointerId);
-    const note = noteFromPoint(e.clientX, e.clientY);
-    if (note == null || note === cur) return;
-    releaseNote(cur);
-    pointers.set(e.pointerId, note);
-    pressNote(note, velocityAt(e, note));
-  });
-  const endPointer = (e) => {
-    if (!pointers.has(e.pointerId)) return;
-    releaseNote(pointers.get(e.pointerId));
-    pointers.delete(e.pointerId);
-  };
-  kb.addEventListener("pointerup", endPointer);
-  kb.addEventListener("pointercancel", endPointer);
-  kb.addEventListener("lostpointercapture", endPointer);
-  kb.addEventListener("contextmenu", (e) => e.preventDefault());
-
-  // --- Bàn phím máy tính ---
-  const LOWER = { KeyZ:0, KeyS:1, KeyX:2, KeyD:3, KeyC:4, KeyV:5, KeyG:6, KeyB:7, KeyH:8, KeyN:9, KeyJ:10, KeyM:11,
-                  Comma:12, KeyL:13, Period:14, Semicolon:15, Slash:16 };
-  const UPPER = { KeyQ:12, Digit2:13, KeyW:14, Digit3:15, KeyE:16, KeyR:17, Digit5:18, KeyT:19, Digit6:20, KeyY:21, Digit7:22, KeyU:23,
-                  KeyI:24, Digit9:25, KeyO:26, Digit0:27, KeyP:28 };
-  const keys = new Map();   // e.code -> note
-  window.addEventListener("keydown", (e) => {
-    if (e.target && /^(SELECT|INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
-    if (e.metaKey || e.ctrlKey || e.altKey) return;
-    if (e.code === "Space") { e.preventDefault(); if (!e.repeat) setPedal(true, true); return; }
-    if (e.code === "ArrowLeft") { e.preventDefault(); shiftOctave(-1); return; }
-    if (e.code === "ArrowRight") { e.preventDefault(); shiftOctave(1); return; }
-    const off = LOWER[e.code] ?? UPPER[e.code];
-    if (off == null || e.repeat) return;
-    e.preventDefault();
-    const note = startNote() + off;
-    if (note > 127) return;
-    keys.set(e.code, note);
-    pressNote(note, 100);
-  });
-  window.addEventListener("keyup", (e) => {
-    if (e.code === "Space") { setPedal(false, true); return; }
-    if (keys.has(e.code)) { releaseNote(keys.get(e.code)); keys.delete(e.code); }
-  });
-  window.addEventListener("blur", releaseAll);
-
-  // ---------- Điều khiển ----------
-  function shiftOctave(d) {
-    const n = octaveCount();
-    octave = Math.max(0, Math.min(octave + d, 9 - n));
-    buildKeyboard();
-  }
-  $("octDown").addEventListener("click", () => shiftOctave(-1));
-  $("octUp").addEventListener("click", () => shiftOctave(1));
-  $("octCount").addEventListener("change", (e) => { octCountSetting = Number(e.target.value); buildKeyboard(); });
-
-  const toneVal = $("toneVal");
-  function setTone(v) {
-    tone = Math.max(-12, Math.min(12, v));
-    toneVal.textContent = (tone > 0 ? "+" : "") + tone;
-    if (synth) synth.transposeChannel(CH, tone);
-  }
-  $("toneUp").addEventListener("click", () => setTone(tone + 1));
-  $("toneDown").addEventListener("click", () => setTone(tone - 1));
-  $("toneReset").addEventListener("click", () => setTone(0));
-
-  function applyPedal() {
-    if (synth) synth.controllerChange(CH, 64, (pedalOn || pedalKey) ? 127 : 0);
-    const b = $("pedal");
-    b.classList.toggle("on", pedalOn || pedalKey);
-    b.textContent = "Pedal: " + ((pedalOn || pedalKey) ? "bật" : "tắt");
-  }
-  function setPedal(v, fromKey) { if (fromKey) pedalKey = v; else pedalOn = v; applyPedal(); }
-  $("pedal").addEventListener("click", () => setPedal(!pedalOn, false));
-
-  $("vol").addEventListener("input", (e) => { if (gain) gain.gain.value = e.target.value / 100; });
-
-  let resizeT;
-  window.addEventListener("resize", () => {
-    clearTimeout(resizeT);
-    resizeT = setTimeout(() => { if (!octCountSetting) buildKeyboard(); }, 150);
-  });
-
-  // ---------- Đàn MIDI thật (Web MIDI: Chrome/Edge/Android) ----------
-  if (navigator.requestMIDIAccess) {
-    const btn = $("midiBtn");
-    btn.style.display = "";
-    btn.addEventListener("click", async () => {
-      try {
-        const acc = await navigator.requestMIDIAccess();
-        const bind = () => {
-          let n = 0;
-          for (const input of acc.inputs.values()) { input.onmidimessage = onMidi; n++; }
-          btn.textContent = n ? `Đàn MIDI: ${n} thiết bị` : "Không thấy đàn MIDI";
-          btn.classList.toggle("on", n > 0);
-        };
-        acc.onstatechange = bind; bind();
-      } catch (e) { btn.textContent = "Không kết nối được MIDI"; }
-    });
-  }
-  function onMidi(ev) {
-    if (!ready) return;
-    const [st, d1, d2] = ev.data, cmd = st & 0xf0;
-    if (cmd === 0x90 && d2 > 0) pressNote(d1, d2);
-    else if (cmd === 0x80 || (cmd === 0x90 && d2 === 0)) releaseNote(d1);
-    else if (cmd === 0xb0 && d1 === 64) { pedalOn = d2 >= 64; applyPedal(); }
-    else if (cmd === 0xe0) synth.pitchWheel(CH, (d2 << 7) | d1);
-  }
-
-  // ---------- Khởi động ----------
-  buildKeyboard();
-  buildInstrumentList();   // tạm bằng bảng GM, sau đó thay bằng danh sách thật của soundfont
-  (async () => {
-    try {
-      const sf = await loadSoundFont();
-      loadBar.style.width = "100%";
-      statusEl.textContent = "Đang khởi động bộ tổng hợp…";
-      ensureCtx();
-      await ctx.audioWorklet.addModule(PROCESSOR_URL);
-      synth = new WorkletSynthesizer(ctx);
-      synth.connect(gain);
-      await synth.soundBankManager.addSoundBank(sf, "main");
-      await synth.isReady;
-      await new Promise((r) => setTimeout(r, 300));   // chờ danh sách preset về
-      buildInstrumentList();
-      ready = true;
-      setInstrument("0:0:0");
-      inst.disabled = false;
-      kb.classList.remove("off");
-      statusEl.textContent = "Sẵn sàng — chạm vào phím để chơi";
-    } catch (e) {
-      console.error(e);
-      statusEl.textContent = "Lỗi: " + e.message;
+  // ---------- Bàn phím đàn ----------
+  const LOW = 21, HIGH = 108;   // A0 … C8
+  const keyEls = new Map();
+  (function buildKeyboard() {
+    let whiteIndex = 0;
+    for (let n = LOW; n <= HIGH; n++) {
+      const el = document.createElement("div");
+      el.dataset.note = n;
+      if (isBlack(n)) {
+        el.className = "b";
+        el.style.left = (whiteIndex * 38 - 12) + "px";
+      } else {
+        el.className = "w";
+        if (n % 12 === 0) el.textContent = noteName(n);
+        whiteIndex++;
+      }
+      keyEls.set(n, el);
+      kb.appendChild(el);
     }
   })();
+  const setKeyUI = (n, on) => { const e = keyEls.get(n); if (e) e.classList.toggle("on", on); };
+
+  // Chạm / chuột, hỗ trợ trượt ngón qua nhiều phím
+  const ptr = new Map(); // pointerId -> note
+  const noteAt = (x, y) => {
+    const el = document.elementFromPoint(x, y);
+    const n = el && el.dataset ? Number(el.dataset.note) : NaN;
+    return Number.isFinite(n) ? n : null;
+  };
+  kb.addEventListener("pointerdown", (e) => {
+    const n = noteAt(e.clientX, e.clientY);
+    if (n == null) return;
+    ptr.set(e.pointerId, n);
+    press("p" + e.pointerId, n);
+  });
+  kb.addEventListener("pointermove", (e) => {
+    if (!ptr.has(e.pointerId)) return;
+    const n = noteAt(e.clientX, e.clientY);
+    if (n == null || n === ptr.get(e.pointerId)) return;
+    release("p" + e.pointerId);
+    ptr.set(e.pointerId, n);
+    press("p" + e.pointerId, n);
+  });
+  const up = (e) => { if (ptr.has(e.pointerId)) { release("p" + e.pointerId); ptr.delete(e.pointerId); } };
+  window.addEventListener("pointerup", up);
+  window.addEventListener("pointercancel", up);
+
+  // Phím máy tính
+  const MAP_LOW  = { z:0, s:1, x:2, d:3, c:4, v:5, g:6, b:7, h:8, n:9, j:10, m:11 };
+  const MAP_HIGH = { q:12, "2":13, w:14, "3":15, e:16, r:17, "5":18, t:19, "6":20, y:21, "7":22, u:23 };
+  const keyNote = (k) => {
+    const o = MAP_LOW[k] ?? MAP_HIGH[k];
+    return o === undefined ? null : baseNote + o;
+  };
+  window.addEventListener("keydown", (e) => {
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target instanceof HTMLInputElement && e.target.type === "search") return;
+    const n = keyNote(e.key.toLowerCase());
+    if (n != null && n >= LOW && n <= HIGH) { press("k:" + e.key.toLowerCase(), n); e.preventDefault(); }
+  });
+  window.addEventListener("keyup", (e) => release("k:" + e.key.toLowerCase()));
+  window.addEventListener("blur", releaseAll);
+
+  // Điều khiển phụ
+  $("vol").addEventListener("input", () => { if (gain) gain.gain.value = $("vol").value / 100; });
+  $("sus").addEventListener("click", () => {
+    sustain = !sustain;
+    $("sus").classList.toggle("on", sustain);
+    $("sus").textContent = "Sustain: " + (sustain ? "bật" : "tắt");
+    if (!sustain) dampPending();   // nhả pedal: giảm âm các nốt đang ngân
+  });
+  $("rev").addEventListener("input", () => { if (wet) wet.gain.value = $("rev").value / 100; });
+  const showOct = () => { $("octVal").textContent = "Phím máy tính: " + noteName(baseNote); };
+  $("octDn").addEventListener("click", () => { if (baseNote - 12 >= LOW) { baseNote -= 12; showOct(); } });
+  $("octUp").addEventListener("click", () => { if (baseNote + 24 <= HIGH) { baseNote += 12; showOct(); } });
+
+  // MIDI keyboard (nếu có, Chrome/Edge/Android)
+  $("midiBtn").addEventListener("click", async () => {
+    if (!navigator.requestMIDIAccess) { statusEl.textContent = "Trình duyệt này không hỗ trợ Web MIDI"; return; }
+    try {
+      const acc = await navigator.requestMIDIAccess();
+      const bind = () => acc.inputs.forEach((inp) => {
+        inp.onmidimessage = (m) => {
+          const [s, a, b] = m.data, cmd = s & 0xf0;
+          if (cmd === 0x90 && b > 0) press("m" + a, a);
+          else if (cmd === 0x80 || (cmd === 0x90 && b === 0)) release("m" + a);
+        };
+      });
+      bind(); acc.onstatechange = bind;
+      $("midiBtn").classList.add("on");
+      $("midiBtn").textContent = `MIDI: ${acc.inputs.size} thiết bị`;
+    } catch (e) { statusEl.textContent = "Không bật được MIDI: " + e.message; }
+  });
+
+  // ---------- Khởi tạo ----------
+  async function init() {
+    statusEl.textContent = "Đang khởi động bộ tổng hợp…";
+    unlockAudio();
+    await ctx.audioWorklet.addModule(PROCESSOR_URL);
+    synth = new WorkletSynthesizer(ctx);
+    synth.connect(bus);
+    await synth.soundBankManager.addSoundBank(soundFont, "main");
+    await synth.isReady;
+    try { synth.eventHandler.addEvent("presetListChange", "ui", readPresets); } catch {}
+    readPresets();
+    ready = true;
+    qEl.disabled = presetSel.disabled = false;
+    statusEl.textContent = "Sẵn sàng — chọn âm sắc rồi chơi";
+    // cuộn tới quãng giữa (C4)
+    kbwrap.scrollLeft = Math.max(0, (23 * 38) - kbwrap.clientWidth / 2 + 120);
+  }
+
+  loadSoundFont()
+    .then(async (buf) => { soundFont = buf; loadBar.style.width = "100%"; await init(); })
+    .catch((e) => { console.error(e); statusEl.textContent = "Lỗi: " + e.message; });
 </script>
 </body>
 </html>
