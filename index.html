@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width,initial-scale=1.0">
   <title>Piano_Nhựt</title>
   <!-- Icon cho iOS và Web -->
-  <link rel="apple-touch-icon" href="https://raw.githubusercontent.com/nhut990/files/refs/heads/main/hinh/icon_piano.jpg">
+  <link rel="apple-touch-icon" href="./icon_piano.jpg">
   <meta name="apple-mobile-web-app-title" content="Piano_Nhựt">
   <meta name="application-name" content="Piano_Nhựt">
-  <link rel="icon" type="image/jpeg" href="https://raw.githubusercontent.com/nhut990/files/refs/heads/main/hinh/icon_piano.jpg">
+  <link rel="icon" type="image/jpeg" href="./icon_piano.jpg">
   <style>
     body { font-family: Arial, sans-serif; background: linear-gradient(135deg,#667eea 0%,#764ba2 100%); margin:0; padding:0; min-height:100vh; }
     .container { width:100%; max-width:1600px; margin:auto; position:relative; padding:28px 0 14px;}
@@ -176,10 +176,46 @@
       .piano-scrollbar-container, .piano-container{max-width:99vw; width:99vw;}
       .code-links-row { gap: 10px; font-size: 14px;}
     }
+
+    /* ===== Điện thoại xoay ngang: bàn phím toàn màn hình + nút công cụ ===== */
+    .tools-toggle{display:none}
+    .landscape-only{display:none}
+    @media (orientation: landscape) and (max-height: 500px){
+      html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+      body{min-height:0}
+      .container{max-width:none;padding:0;margin:0;height:100%}
+      .container::before{content:"";position:fixed;top:0;left:0;right:0;height:44px;background:rgba(0,0,0,.35);z-index:200}
+      h1,.created-by-footer,.code-links-row{display:none}
+      .sound-control{position:fixed;top:4px;left:8px;margin:0;flex-direction:row;gap:6px;z-index:300}
+      .sound-toggle{width:34px;height:34px;font-size:17px}
+      .sound-status{margin:0;font-size:11px}
+      .instrument-selector{position:fixed;top:5px;left:50%;transform:translateX(-50%);width:min(240px,40vw);margin:0;z-index:300}
+      .instrument-current{padding:5px 10px;font-size:13px}
+      .instrument-dropdown.open{max-height:calc(100vh - 60px)}
+      .tools-toggle{display:flex;position:fixed;top:5px;right:8px;z-index:300;width:34px;height:34px;border:none;border-radius:50%;
+        align-items:center;justify-content:center;font-size:17px;color:#fff;cursor:pointer;
+        background:linear-gradient(145deg,#6656df,#43dafc);box-shadow:0 2px 6px rgba(0,0,0,.3)}
+      body.tools-open .tools-toggle{background:linear-gradient(145deg,#ff9800,#f44336)}
+      .control-bar,.piano-scrollbar-container{display:none}
+      body.tools-open .control-bar{display:flex;position:fixed;top:48px;left:8px;right:8px;margin:0;padding:6px 10px;
+        background:rgba(10,20,50,.78);border-radius:10px;z-index:250;justify-content:center;flex-wrap:nowrap;gap:10px}
+      body.tools-open .piano-scrollbar-container{display:flex;position:fixed;top:96px;left:8px;right:8px;margin:0;padding:6px 0;
+        background:rgba(10,20,50,.78);border-radius:10px;z-index:250;width:auto;max-width:none}
+      .landscape-only{display:flex;align-items:center;gap:6px}
+      .control-bar .size-label{font-size:13px;white-space:nowrap;margin-right:0}
+      .size-slider{width:min(200px,27vw)}
+      .loading-status{position:fixed;top:48px;left:50%;transform:translateX(-50%);margin:0;padding:2px 10px;border-radius:10px;background:rgba(0,0,0,.5);z-index:260}
+      #alert{position:fixed;top:52px;left:50%;transform:translateX(-50%);margin:0;z-index:400}
+      .piano-container{position:fixed;top:44px;left:0;right:0;bottom:0;margin:0;padding:0;border-radius:0;box-shadow:none;
+        width:100%!important;max-width:none!important;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+      .piano-container::-webkit-scrollbar{display:none}
+      .piano{margin:0}
+    }
   </style>
 </head>
 <body>
   <div class="container">
+    <button class="tools-toggle" id="toolsToggle" aria-label="Công cụ: kích thước phím, độ dài phím đen và kéo bàn phím" title="Công cụ">⚙️</button>
     <div class="sound-control">
       <button class="sound-toggle muted" id="soundToggle">
         <span id="soundIcon">🔇</span>
@@ -190,6 +226,10 @@
     <div class="control-bar">
       <span class="size-label">Kích thước phím:</span>
       <input type="range" min="18" max="54" value="33" step="1" class="size-slider" id="keySizeSlider">
+      <span class="landscape-only">
+        <span class="size-label">Phím đen:</span>
+        <input type="range" min="35" max="90" value="61" step="1" class="size-slider" id="blackLenSlider">
+      </span>
     </div>
     <div class="instrument-selector">
       <button class="instrument-current" id="instrumentCurrent">
@@ -232,8 +272,8 @@
   <script type="importmap">
   {
     "imports": {
-      "spessasynth_lib": "https://cdn.jsdelivr.net/npm/spessasynth_lib@4.2.14/dist/index.js",
-      "spessasynth_core": "https://cdn.jsdelivr.net/npm/spessasynth_core@4.2.11/+esm"
+      "spessasynth_lib": "./vendor/spessasynth_lib.js",
+      "spessasynth_core": "./vendor/spessasynth_core.js"
     }
   }
   </script>
@@ -270,8 +310,8 @@
     }
 
     // ====== NGUỒN ÂM THANH MỚI (soundfont sf3) ======
-    const SOUNDFONT_URL = 'https://nhut990.github.io/SpessaSynth/soundfonts/GeneralUserGS.sf3';
-    const PROCESSOR_URL = 'https://cdn.jsdelivr.net/npm/spessasynth_lib@4.2.14/dist/spessasynth_processor.min.js';
+    const SOUNDFONT_URL = './vendor/GeneralUserGS.sf3';
+    const PROCESSOR_URL = './vendor/spessasynth_processor.min.js';
     const PIANO_PROGRAM = 0;    // 0 = Acoustic Grand Piano
     const VELOCITY = 100;       // lực nhấn
     const NOTE_MS = 1600;       // thời gian giữ nốt trước khi nhả (đuôi nốt tự tắt dần tự nhiên)
@@ -489,13 +529,34 @@
       });
     }
 
+    let blackLenRatio = 0.61;   // độ dài phím đen so với phím trắng (chỉnh được khi xoay ngang)
+    function isLandscapePhone() {
+      return window.matchMedia('(orientation: landscape) and (max-height: 500px)').matches;
+    }
     function renderPiano() {
+      const landscape = isLandscapePhone();
+      const sizeSlider = document.getElementById('keySizeSlider');
+      document.body.classList.toggle('landscape-phone', landscape);
+      let wkh = whiteKeyHeight, bkh = blackKeyHeight;
+      if (landscape) {
+        // phím phủ kín chiều ngang và chiều cao màn hình
+        const minW = Math.ceil(window.innerWidth / WHITE_NOTES.length);
+        sizeSlider.min = minW;
+        if (whiteKeyWidth < minW) { whiteKeyWidth = minW; blackKeyWidth = Math.round(minW * 0.67); }
+        sizeSlider.value = whiteKeyWidth;
+        // trừ viền (2x2px) và phần đệm đáy để phím vừa khít chiều cao vùng chứa
+        const ch = document.querySelector('.piano-container').clientHeight;
+        wkh = Math.max(120, ch - 4 - Math.round(ch / 45));
+        bkh = Math.round(wkh * blackLenRatio);
+      } else {
+        sizeSlider.min = 18;
+      }
       const whiteKeyPosX = getWhiteKeyPosX();
       const pianoDiv = document.getElementById('piano');
       pianoDiv.innerHTML = '';
       activeTouches.clear();
       activeMouseKey = null;
-      pianoDiv.style.height = whiteKeyHeight + "px";
+      pianoDiv.style.height = wkh + "px";
       const trueWidth = WHITE_NOTES.length * whiteKeyWidth;
       pianoDiv.style.width = trueWidth + "px";
       const pianoContainer = document.querySelector('.piano-container');
@@ -511,8 +572,8 @@
         key.id = 'key_'+note;
         key.tabIndex = 0;
         key.style.width = whiteKeyWidth+"px";
-        key.style.height = whiteKeyHeight+"px";
-        key.style.paddingBottom = Math.round(whiteKeyHeight/45)+"px";
+        key.style.height = wkh+"px";
+        key.style.paddingBottom = Math.round(wkh/45)+"px";
         key.style.fontSize = Math.max(9,Math.round(whiteKeyWidth/3))+"px";
         pianoDiv.appendChild(key);
       });
@@ -526,8 +587,8 @@
         key.id = 'key_'+bl.note;
         key.tabIndex = 0;
         key.style.width = blackKeyWidth+"px";
-        key.style.height = blackKeyHeight+"px";
-        key.style.paddingBottom = Math.round(blackKeyHeight/35)+"px";
+        key.style.height = bkh+"px";
+        key.style.paddingBottom = Math.round(bkh/35)+"px";
         key.style.fontSize = Math.max(7,Math.round(blackKeyWidth/4))+"px";
         pianoDiv.appendChild(key);
       });
@@ -691,6 +752,13 @@
         }
       }
     });
+    document.getElementById('toolsToggle').addEventListener('click', () => {
+      document.body.classList.toggle('tools-open');
+    });
+    document.getElementById('blackLenSlider').addEventListener('input', function() {
+      blackLenRatio = parseInt(this.value) / 100;
+      renderPiano();
+    });
     const keySizeSlider = document.getElementById('keySizeSlider');
     keySizeSlider.addEventListener('input', function() {
       whiteKeyWidth = parseInt(this.value);
@@ -699,6 +767,7 @@
       blackKeyHeight = Math.round(whiteKeyHeight*0.61);
       renderPiano();
     });
+    window.addEventListener('orientationchange', () => setTimeout(renderPiano, 250));
     window.addEventListener('resize', function(){
       renderPiano();
       updateScrollbarThumb();
