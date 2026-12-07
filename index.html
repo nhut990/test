@@ -25,6 +25,8 @@
     .size-slider {
       width: 120px; height: 24px;
     }
+    /* Thanh chỉnh độ dài phím đen: chỉ hiện khi xoay ngang */
+    .black-len-wrap { display: none; align-items: center; gap: 6px; }
     .sound-control {
       text-align: center;
       margin-bottom: 9px;
@@ -164,6 +166,23 @@
       font-weight: bold;
     }
 
+    /* ===== Demo tự chơi: nhạc + nổi phím ===== */
+    .demo-bar { display:flex; justify-content:center; align-items:center; gap:8px; flex-wrap:wrap; margin:0 auto 10px auto; position:relative; z-index:150; }
+    .demo-btn { background:linear-gradient(145deg,#ffb300,#ff8f00); color:#fff; border:none; border-radius:6px; padding:8px 12px; font-size:14px; font-weight:bold; cursor:pointer;
+      box-shadow:0 2px 6px rgba(0,0,0,0.2); position:relative; display:inline-flex; align-items:center; white-space:nowrap; }
+    .demo-btn:active { transform:scale(0.97); }
+    .demo-btn.stop { background:linear-gradient(145deg,#f44336,#d32f2f); }
+    .demo-now { text-align:center; color:#FFD700; font-size:13px; font-weight:bold; min-height:16px; margin:-4px 0 8px 0; }
+    .demo-stop-float { display:none; }
+    .white-key.demo-active { background:linear-gradient(137deg,#ffb300 0%,#ffe082 100%); color:#7a4a00; }
+    .black-key.demo-active { background:linear-gradient(137deg,#ff8f00 0%,#ffca28 100%); color:#4a2c00; }
+    body.keys-tiny .white-key { font-size:0 !important; }
+    body.black-tiny .black-key { font-size:0 !important; }
+    /* khi demo: phím sáng rõ hơn, ẩn thanh cuộn/kích thước để bàn phím to và gọn */
+    .white-key.demo-active { box-shadow: inset 0 -14px 20px rgba(255,120,0,0.55), 0 0 12px rgba(255,170,0,0.75); }
+    .black-key.demo-active { box-shadow: 0 0 14px rgba(255,170,0,0.95); }
+    body.demo-on .piano-scrollbar-container, body.demo-on .control-bar { display:none !important; }
+
     /* Responsive */
     @media(max-width: 1000px){
       .container{padding:13px 0;}
@@ -179,7 +198,6 @@
 
     /* ===== Điện thoại xoay ngang: bàn phím toàn màn hình + nút công cụ ===== */
     .tools-toggle{display:none}
-    .landscape-only{display:none}
     @media (orientation: landscape) and (max-height: 500px){
       html,body{height:100%;overflow:hidden;overscroll-behavior:none}
       body{min-height:0}
@@ -198,12 +216,19 @@
       body.tools-open .tools-toggle{background:linear-gradient(145deg,#ff9800,#f44336)}
       .control-bar,.piano-scrollbar-container{display:none}
       body.tools-open .control-bar{display:flex;position:fixed;top:48px;left:8px;right:8px;margin:0;padding:6px 10px;
-        background:rgba(10,20,50,.78);border-radius:10px;z-index:250;justify-content:center;flex-wrap:nowrap;gap:10px}
+        background:rgba(10,20,50,.78);border-radius:10px;z-index:250;justify-content:center;flex-wrap:nowrap;gap:12px}
       body.tools-open .piano-scrollbar-container{display:flex;position:fixed;top:96px;left:8px;right:8px;margin:0;padding:6px 0;
         background:rgba(10,20,50,.78);border-radius:10px;z-index:250;width:auto;max-width:none}
-      .landscape-only{display:flex;align-items:center;gap:6px}
-      .control-bar .size-label{font-size:13px;white-space:nowrap;margin-right:0}
-      .size-slider{width:min(200px,27vw)}
+      .size-label{font-size:13px;white-space:nowrap;margin-right:0}
+      .size-slider{width:min(150px,22vw)}
+      .black-len-wrap{display:inline-flex}
+      .demo-bar{display:none}
+      body.tools-open .demo-bar{display:flex;position:fixed;top:146px;left:8px;right:8px;margin:0;padding:6px 10px;
+        background:rgba(10,20,50,.78);border-radius:10px;z-index:250;flex-wrap:nowrap}
+      .demo-btn{padding:6px 10px;font-size:13px}
+      .demo-now{display:none}
+      body.demo-on .demo-stop-float{display:flex;position:fixed;top:5px;right:48px;z-index:300;height:34px;padding:0 12px;border:none;border-radius:17px;
+        background:linear-gradient(145deg,#f44336,#d32f2f);color:#fff;font-weight:bold;font-size:13px;align-items:center;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.3)}
       .loading-status{position:fixed;top:48px;left:50%;transform:translateX(-50%);margin:0;padding:2px 10px;border-radius:10px;background:rgba(0,0,0,.5);z-index:260}
       #alert{position:fixed;top:52px;left:50%;transform:translateX(-50%);margin:0;z-index:400}
       .piano-container{position:fixed;top:44px;left:0;right:0;bottom:0;margin:0;padding:0;border-radius:0;box-shadow:none;
@@ -215,7 +240,8 @@
 </head>
 <body>
   <div class="container">
-    <button class="tools-toggle" id="toolsToggle" aria-label="Công cụ: kích thước phím, độ dài phím đen và kéo bàn phím" title="Công cụ">⚙️</button>
+    <button class="tools-toggle" id="toolsToggle" aria-label="Công cụ: kích thước phím và kéo bàn phím" title="Công cụ">⚙️</button>
+    <button class="demo-stop-float" id="demoStopFloat">⏹ Dừng</button>
     <div class="sound-control">
       <button class="sound-toggle muted" id="soundToggle">
         <span id="soundIcon">🔇</span>
@@ -226,9 +252,10 @@
     <div class="control-bar">
       <span class="size-label">Kích thước phím:</span>
       <input type="range" min="18" max="54" value="33" step="1" class="size-slider" id="keySizeSlider">
-      <span class="landscape-only">
-        <span class="size-label">Phím đen:</span>
-        <input type="range" min="35" max="90" value="61" step="1" class="size-slider" id="blackLenSlider">
+      <!-- Chỉ hiện khi xoay ngang: kéo để phím đen ngắn lại / dài ra -->
+      <span class="black-len-wrap">
+        <span class="size-label">Độ dài phím đen:</span>
+        <input type="range" min="25" max="80" value="61" step="1" class="size-slider" id="blackLenSlider">
       </span>
     </div>
     <div class="instrument-selector">
@@ -241,6 +268,10 @@
         <div id="instrumentList"></div>
       </div>
     </div>
+    <div class="demo-bar" id="demoBar">
+      <button class="demo-btn" id="demoPlay">▶ Phát demo – Für Elise</button>
+    </div>
+    <div class="demo-now" id="demoNow"></div>
     <div class="piano-scrollbar-container">
       <div class="piano-scrollbar-track" id="pianoScrollbarTrack">
         <div class="piano-scrollbar-thumb" id="pianoScrollbarThumb">⇆</div>
@@ -269,16 +300,23 @@
   </div>
 
   <!-- Âm thanh: SpessaSynth + soundfont sf3 (thay cho các file mp3 từng nốt) -->
-  <script type="importmap">
-  {
-    "imports": {
-      "spessasynth_lib": "./vendor/spessasynth_lib.js",
-      "spessasynth_core": "./vendor/spessasynth_core.js"
-    }
-  }
+  <script>
+    // Tự chọn nơi lấy thư viện: trên trang github.io/piano/ dùng ./vendor/, mở ở nơi khác thì lấy từ trang piano của bạn
+    (function () {
+      var onSite = location.origin === 'https://nhut990.github.io' && location.pathname.indexOf('/piano/') === 0;
+      var base = onSite ? './vendor/' : 'https://nhut990.github.io/piano/vendor/';
+      window.PIANO_VENDOR = base;
+      var im = document.createElement('script');
+      im.type = 'importmap';
+      im.textContent = JSON.stringify({ imports: {
+        spessasynth_lib: base + 'spessasynth_lib.js',
+        spessasynth_core: base + 'spessasynth_core.js'
+      } });
+      document.head.appendChild(im);
+    })();
   </script>
   <script type="module">
-    import { WorkletSynthesizer } from "spessasynth_lib";
+    let WorkletSynthesizer = null;   // nạp động trong initSynth để lỗi tải thư viện hiện thành thông báo, không làm trắng cả trang
 
     const WHITE_NOTES = [
       "C2","D2","E2","F2","G2","A2","B2",
@@ -303,15 +341,23 @@
       {note:"F#7",pos:"F7"}, {note:"G#7",pos:"G7"}, {note:"A#7",pos:"A7"},
     ];
     let whiteKeyWidth = 33, blackKeyWidth = 22, whiteKeyHeight = 180, blackKeyHeight = 110;
+    // Tỉ lệ độ dài phím đen so với phím trắng khi xoay ngang (0.25 – 0.80), nhớ lại lần sau
+    let blackKeyRatio = 0.61;
+    try {
+      const saved = parseFloat(localStorage.getItem('pianoBlackRatio'));
+      if (saved >= 0.25 && saved <= 0.8) blackKeyRatio = saved;
+    } catch (e) {}
+    let demoActive = false;   // đang chạy demo: bàn phím phóng to vừa đúng vùng nốt của bài
+    let viewWhite = WHITE_NOTES;   // các phím trắng đang hiển thị (demo chỉ hiện vùng cần thiết)
     function getWhiteKeyPosX() {
       let obj = {};
-      WHITE_NOTES.forEach((note,i)=>{obj[note]=i*whiteKeyWidth;});
+      viewWhite.forEach((note,i)=>{obj[note]=i*whiteKeyWidth;});
       return obj;
     }
 
     // ====== NGUỒN ÂM THANH MỚI (soundfont sf3) ======
-    const SOUNDFONT_URL = './vendor/GeneralUserGS.sf3';
-    const PROCESSOR_URL = './vendor/spessasynth_processor.min.js';
+    const SOUNDFONT_URL = window.PIANO_VENDOR + 'GeneralUserGS.sf3';
+    const PROCESSOR_URL = window.PIANO_VENDOR + 'spessasynth_processor.min.js';
     const PIANO_PROGRAM = 0;    // 0 = Acoustic Grand Piano
     const VELOCITY = 100;       // lực nhấn
     const NOTE_MS = 1600;       // thời gian giữ nốt trước khi nhả (đuôi nốt tự tắt dần tự nhiên)
@@ -387,6 +433,7 @@
       if (!synthPromise) {
         synthPromise = (async () => {
           initAudioContext();
+          if (!WorkletSynthesizer) ({ WorkletSynthesizer } = await import('spessasynth_lib'));
           const [sf] = await Promise.all([
             loadSoundFont(),
             audioContext.audioWorklet.addModule(PROCESSOR_URL)
@@ -529,7 +576,6 @@
       });
     }
 
-    let blackLenRatio = 0.61;   // độ dài phím đen so với phím trắng (chỉnh được khi xoay ngang)
     function isLandscapePhone() {
       return window.matchMedia('(orientation: landscape) and (max-height: 500px)').matches;
     }
@@ -537,33 +583,43 @@
       const landscape = isLandscapePhone();
       const sizeSlider = document.getElementById('keySizeSlider');
       document.body.classList.toggle('landscape-phone', landscape);
+      if (demoActive) {
+        // demo: thu bàn phím vừa chiều ngang màn hình để thấy đủ cả 72 phím
+        const avail = landscape ? window.innerWidth : Math.max(120, document.querySelector('.container').clientWidth - 8);
+        whiteKeyWidth = Math.max(5, landscape ? Math.ceil(avail / viewWhite.length) : Math.floor(avail / viewWhite.length));
+        blackKeyWidth = Math.max(3, Math.round(whiteKeyWidth * 0.67));
+      }
       let wkh = whiteKeyHeight, bkh = blackKeyHeight;
+      if (demoActive && !landscape) { wkh = Math.max(160, whiteKeyWidth * 10); bkh = Math.round(wkh * 0.62); }
       if (landscape) {
         // phím phủ kín chiều ngang và chiều cao màn hình
-        const minW = Math.ceil(window.innerWidth / WHITE_NOTES.length);
+        const minW = Math.ceil(window.innerWidth / viewWhite.length);
         sizeSlider.min = minW;
         if (whiteKeyWidth < minW) { whiteKeyWidth = minW; blackKeyWidth = Math.round(minW * 0.67); }
         sizeSlider.value = whiteKeyWidth;
         // trừ viền (2x2px) và phần đệm đáy để phím vừa khít chiều cao vùng chứa
         const ch = document.querySelector('.piano-container').clientHeight;
         wkh = Math.max(120, ch - 4 - Math.round(ch / 45));
-        bkh = Math.round(wkh * blackLenRatio);
+        // độ dài phím đen do người dùng chỉnh bằng thanh kéo
+        bkh = Math.round(wkh * blackKeyRatio);
       } else {
         sizeSlider.min = 18;
       }
+      document.body.classList.toggle('keys-tiny', whiteKeyWidth < 14);    // phím hẹp: ẩn chữ tên nốt
+      document.body.classList.toggle('black-tiny', blackKeyWidth < 18);
       const whiteKeyPosX = getWhiteKeyPosX();
       const pianoDiv = document.getElementById('piano');
       pianoDiv.innerHTML = '';
       activeTouches.clear();
       activeMouseKey = null;
       pianoDiv.style.height = wkh + "px";
-      const trueWidth = WHITE_NOTES.length * whiteKeyWidth;
+      const trueWidth = viewWhite.length * whiteKeyWidth;
       pianoDiv.style.width = trueWidth + "px";
       const pianoContainer = document.querySelector('.piano-container');
       pianoContainer.style.maxWidth = trueWidth + "px";
       pianoContainer.style.width = "100%";
 
-      WHITE_NOTES.forEach((note) => {
+      viewWhite.forEach((note) => {
         const key = document.createElement('div');
         key.className = 'white-key';
         key.dataset.note = note;
@@ -579,6 +635,8 @@
       });
 
       BLACK_NOTES_LAYOUT.forEach(bl=>{
+        const bi = viewWhite.indexOf(bl.pos);
+        if (bi < 0 || bi + 1 >= viewWhite.length) return;   // phím đen nằm giữa 2 phím trắng đang hiển thị
         const key = document.createElement('div');
         key.className = 'black-key';
         key.dataset.note = bl.note;
@@ -755,10 +813,6 @@
     document.getElementById('toolsToggle').addEventListener('click', () => {
       document.body.classList.toggle('tools-open');
     });
-    document.getElementById('blackLenSlider').addEventListener('input', function() {
-      blackLenRatio = parseInt(this.value) / 100;
-      renderPiano();
-    });
     const keySizeSlider = document.getElementById('keySizeSlider');
     keySizeSlider.addEventListener('input', function() {
       whiteKeyWidth = parseInt(this.value);
@@ -767,6 +821,146 @@
       blackKeyHeight = Math.round(whiteKeyHeight*0.61);
       renderPiano();
     });
+    // Thanh kéo độ dài phím đen (xoay ngang): kéo nhỏ = phím đen ngắn, dễ bấm phím trắng phía dưới
+    const blackLenSlider = document.getElementById('blackLenSlider');
+    blackLenSlider.value = Math.round(blackKeyRatio * 100);
+    blackLenSlider.addEventListener('input', function() {
+      blackKeyRatio = parseInt(this.value) / 100;
+      try { localStorage.setItem('pianoBlackRatio', String(blackKeyRatio)); } catch (e) {}
+      renderPiano();
+    });
+    // ====== DEMO: BEETHOVEN – FÜR ELISE (NỔI SÁNG ĐÚNG PHÍM) ======
+    // ==DEMO-PURE-START
+    const NOTE_NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+    const midiToName = (m) => NOTE_NAMES[m % 12] + (Math.floor(m / 12) - 1);
+
+    // Cú pháp: "E5:1 D#5:1 r:1" = tên nốt:độ dài (đơn vị 1/16), r = nghỉ, dấu + = hợp âm
+    function handEvents(str, unit, legato, vel) {
+      const out = []; let t = 0;
+      for (const tok of str.split(/\s+/)) {
+        if (!tok || tok === '|') continue;
+        const [nm, du] = tok.split(':'); const dur = parseFloat(du);
+        if (nm !== 'r') for (const n of nm.split('+')) out.push({ t: t * unit, d: dur * unit * legato, m: noteToMidi(n), v: vel });
+        t += dur;
+      }
+      return out;
+    }
+
+    const ELISE_RH = 'E5:1 D#5:1 E5:1 D#5:1 E5:1 B4:1 D5:1 C5:1 A4:2 r:1 C4:1 E4:1 A4:1 B4:2 r:1 E4:1 G#4:1 B4:1 C5:2 r:1 E4:1 E5:1 D#5:1 ' +
+                     'E5:1 D#5:1 E5:1 B4:1 D5:1 C5:1 A4:2 r:1 C4:1 E4:1 A4:1 B4:2 r:1 E4:1 C5:1 B4:1 A4:3';
+    const ELISE_LH = 'r:8 A2:2 E3:2 A3:2 E2:2 E3:2 G#3:2 A2:2 E3:2 A3:2 r:6 A2:2 E3:2 A3:2 E2:2 E3:2 G#3:2 A2:3';
+    const DEMO_UNIT = 170;   // ms cho mỗi 1/16 nốt: số càng lớn bài càng chậm
+    function eliseEvents() {
+      return [...handEvents(ELISE_RH, DEMO_UNIT, 1.15, 90), ...handEvents(ELISE_LH, DEMO_UNIT, 1.15, 62)];
+    }
+    // ==DEMO-PURE-END
+
+    const DEMO_TITLE = 'Beethoven – Für Elise';
+    let demoTimer = null, demoActions = [], demoIdx = 0, demoStart = 0, demoEndT = 0, demoSaved = null;
+    let demoLastSec = -1, demoBusy = false;
+    const demoHeld = new Map();      // nốt MIDI -> id nốt đang giữ
+    const demoPlayBtn = document.getElementById('demoPlay');
+    const demoNow = document.getElementById('demoNow');
+    const demoStopFloat = document.getElementById('demoStopFloat');
+    const DEMO_BTN_TEXT = '▶ Phát demo – Für Elise';
+    const fmtTime = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+
+    function demoLight(m, on) {
+      const el = document.getElementById('key_' + midiToName(m));
+      if (el) el.classList.toggle('demo-active', on);
+    }
+    function demoTick() {
+      const el = performance.now() - demoStart;
+      while (demoIdx < demoActions.length && demoActions[demoIdx].t <= el) {
+        const a = demoActions[demoIdx++];
+        try {
+          if (a.on) {
+            if (demoHeld.has(a.m)) synth.noteOff(0, a.m);
+            synth.noteOn(0, a.m, a.v);
+            demoHeld.set(a.m, a.id);
+            demoLight(a.m, true);
+          } else if (demoHeld.get(a.m) === a.id) {
+            synth.noteOff(0, a.m);
+            demoHeld.delete(a.m);
+            demoLight(a.m, false);
+          }
+        } catch (e) {}
+      }
+      const sec = Math.floor(Math.max(0, el) / 1000);
+      if (sec !== demoLastSec) {
+        demoLastSec = sec;
+        demoNow.textContent = '▶ ' + DEMO_TITLE + ' · ' + fmtTime(el) + ' / ' + fmtTime(demoEndT);
+      }
+      if (demoIdx >= demoActions.length && el > demoEndT + 700) stopDemo();
+    }
+
+    function stopDemo() {
+      if (demoTimer) { clearInterval(demoTimer); demoTimer = null; }
+      try { if (synth) demoHeld.forEach((id, m) => synth.noteOff(0, m)); } catch (e) {}
+      demoHeld.clear();
+      document.querySelectorAll('.demo-active').forEach((k) => k.classList.remove('demo-active'));
+      if (demoActive) {
+        demoActive = false;
+        viewWhite = WHITE_NOTES;
+        document.body.classList.remove('demo-on');
+        if (demoSaved) { whiteKeyWidth = demoSaved.w; blackKeyWidth = demoSaved.bw; demoSaved = null; }
+        renderPiano();
+      }
+      demoPlayBtn.textContent = DEMO_BTN_TEXT;
+      demoPlayBtn.classList.remove('stop');
+      demoNow.textContent = '';
+    }
+
+    async function startDemo() {
+      if (demoBusy) return;
+      demoBusy = true;
+      try {
+        stopDemo();
+        // bật âm (cần bấm tay một lần trên iOS) rồi mới phát
+        if (!isAudioActivated) {
+          soundToggle.click();
+          const t0 = Date.now();
+          while (!isAudioActivated && Date.now() - t0 < 90000) await new Promise((r) => setTimeout(r, 100));
+          if (!isAudioActivated) return;
+        } else if (isMuted) {
+          soundToggle.click();
+        }
+        if (!synth) { showAlert('Âm thanh chưa sẵn sàng, thử lại sau giây lát'); return; }
+        const evs = eliseEvents();
+        if (currentInstrument && currentInstrument.drum) selectDefaultPreset();   // demo cần tiếng có cao độ
+        const acts = [];
+        evs.forEach((e, i) => {
+          acts.push({ t: e.t, on: true, m: e.m, v: e.v, id: i });
+          acts.push({ t: e.t + e.d, on: false, m: e.m, id: i });
+        });
+        acts.sort((a, b) => (a.t - b.t) || (a.on - b.on));   // cùng lúc: nhả trước, nhấn sau
+        demoActions = acts; demoIdx = 0; demoEndT = acts[acts.length - 1].t; demoLastSec = -1;
+        // chỉ hiện vùng phím chứa hết các nốt của bài => phím to, dễ nhìn
+        const wm = WHITE_NOTES.map(noteToMidi);
+        const mn = evs.reduce((x, e) => Math.min(x, e.m), 999), mx = evs.reduce((x, e) => Math.max(x, e.m), 0);
+        let lo = 0, hi = wm.length - 1;
+        for (let i = 0; i < wm.length; i++) if (wm[i] <= mn) lo = i;
+        for (let i = wm.length - 1; i >= 0; i--) if (wm[i] >= mx) hi = i;
+        viewWhite = WHITE_NOTES.slice(lo, hi + 1);
+        demoSaved = { w: whiteKeyWidth, bw: blackKeyWidth };
+        demoActive = true;
+        document.body.classList.add('demo-on');
+        document.body.classList.remove('tools-open');
+        renderPiano();
+        document.querySelector('.piano-container').scrollLeft = 0;
+        demoPlayBtn.textContent = '⏹ Dừng';
+        demoPlayBtn.classList.add('stop');
+        demoStart = performance.now() + 500;
+        demoTimer = setInterval(demoTick, 15);
+      } finally { demoBusy = false; }
+    }
+
+    demoPlayBtn.addEventListener('click', () => {
+      if (demoActive || demoTimer) { stopDemo(); return; }
+      startDemo();
+    });
+    demoStopFloat.addEventListener('click', stopDemo);
+
     window.addEventListener('orientationchange', () => setTimeout(renderPiano, 250));
     window.addEventListener('resize', function(){
       renderPiano();
