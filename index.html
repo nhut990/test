@@ -49,7 +49,7 @@ dialog::backdrop{background:#0008}
 </head>
 <body>
 <main>
-  <h1>Giải nén trực tuyến</h1>
+  <h1>Giải nén trực tuyến <small class="mut">v3</small></h1>
   <div class="mut">ZIP, RAR, 7z, TAR, GZ, BZ2, XZ, ISO, CAB… File được xử lý ngay trên máy bạn, không tải lên máy chủ.</div>
 
   <label class="card" id="drop">
@@ -126,7 +126,10 @@ async function run(files, args, listFile) {
     if (typeof r === 'number' && r) code = r;
   } catch (e) {
     if (e && typeof e.status === 'number') code = e.status;
-    else throw new Error('Bộ giải nén bị dừng (có thể do hết bộ nhớ): ' + (e && e.message || e));
+    else {
+      code = 2;
+      out.push('ERROR: bộ giải nén bị dừng, mã ' + (e && e.message || e));
+    }
   }
   return { z, code, log: out.join('\n') };
 }
@@ -252,6 +255,187 @@ function addParents(list) {
   return [...map.values()];
 }
 
+// ZIP được đọc trực tiếp, không cần 7-Zip. Trả về null nếu gặp loại ZIP không tự xử lý được.
+async function readZip(file) {
+  const view = async (from, len) => new DataView(await file.slice(from, from + len).arrayBuffer());
+  const tailAt = Math.max(0, file.size - 65557), tail = await view(tailAt, file.size - tailAt);
+  let at = tail.byteLength - 22;
+  while (at >= 0 && tail.getUint32(at, true) !== 0x06054b50) at--;
+  if (at < 0) return null;
+  const count = tail.getUint16(at + 10, true), size = tail.getUint32(at + 12, true), start = tail.getUint32(at + 16, true);
+  if (tail.getUint16(at + 4, true) || count === 0xffff || start === 0xffffffff) return null; // chia phần hoặc ZIP64
+  const shift = tailAt + at - size - start; // dữ liệu thừa ở đầu file (ZIP tự giải nén)
+  const cd = await view(start + shift, size), list = [];
+  for (let i = 0, p = 0; i < count; i++) {
+    if (cd.getUint32(p, true) !== 0x02014b50) return null;
+    const u16 = o => cd.getUint16(p + o, true), u32 = o => cd.getUint32(p + o, true);
+    const flags = u16(8), method = u16(10), time = u16(12), date = u16(14), n = u16(28);
+    if (flags & 1 || (method !== 0 && method !== 8) || u32(20) === 0xffffffff || u32(24) === 0xffffffff || u32(42) === 0xffffffff) return null;
+    const name = new TextDecoder().decode(new Uint8Array(cd.buffer, p + 46, n)).replace(/\\/g, '/');
+    // bỏ "/", "." và ".." để tên file không thoát ra ngoài thư mục
+    const path = name.split('/').filter(x => x && x !== '.' && x !== '..').join('/');
+    const two = v => String(v).padStart(2, '0');
+    if (path) list.push({
+      path, raw: path, dir: name.endsWith('/'), size: u32(24), packed: u32(20), method, crc: u32(16), offset: u32(42) + shift,
+      date: `${(date >> 9) + 1980}-${two(date >> 5 & 15)}-${two(date & 31)} ${two(time >> 11)}:${two(time >> 5 & 63)}`
+    });
+    p += 46 + n + u16(30) + u16(32);
+  }
+  return list;
+}
+
+// Bộ giải DEFLATE dễ tính: tự biết điểm kết thúc, dữ liệu bị cụt thì vẫn trả phần đọc được
+function inflate(data, from) {
+  let pos = from, bit = 0, cnt = 0, n = 0, out = new Uint8Array(65536);
+  const bits = need => {
+    while (cnt < need) { if (pos >= data.length) throw 'eof'; bit |= data[pos++] << cnt; cnt += 8; }
+    const v = bit & ((1 << need) - 1); bit >>>= need; cnt -= need; return v;
+  };
+  const put = b => {
+    if (n === out.length) {
+      if (n >= 5e8) throw 'big';
+      const bigger = new Uint8Array(n * 2); bigger.set(out); out = bigger;
+    }
+    out[n++] = b;
+  };
+  const tree = lens => {
+    const count = new Array(16).fill(0), offs = [0, 0], sym = [];
+    lens.forEach(l => count[l]++);
+    count[0] = 0;
+    for (let i = 1; i < 15; i++) offs[i + 1] = offs[i] + count[i];
+    lens.forEach((l, i) => { if (l) sym[offs[l]++] = i; });
+    return { count, sym };
+  };
+  const decode = t => {
+    let code = 0, first = 0, index = 0;
+    for (let len = 1; len < 16; len++) {
+      code |= bits(1);
+      const c = t.count[len];
+      if (code - first < c) return t.sym[index + code - first];
+      index += c; first = (first + c) << 1; code <<= 1;
+    }
+    throw 'bad';
+  };
+  const LB = [3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258];
+  const LE = [0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0];
+  const DB = [1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577];
+  const DE = [0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13];
+  let complete = true;
+  try {
+    for (let last = 0; !last;) {
+      last = bits(1);
+      const type = bits(2);
+      if (type === 0) {
+        bit = cnt = 0;
+        const len = data[pos] | data[pos + 1] << 8;
+        pos += 4;
+        for (let i = 0; i < len; i++) { if (pos >= data.length) throw 'eof'; put(data[pos++]); }
+        continue;
+      }
+      if (type === 3) throw 'bad';
+      let lit, dist;
+      if (type === 1) {
+        lit = tree(Array.from({ length: 288 }, (_, i) => i < 144 ? 8 : i < 256 ? 9 : i < 280 ? 7 : 8));
+        dist = tree(new Array(30).fill(5));
+      } else {
+        const hl = bits(5) + 257, hd = bits(5) + 1, hc = bits(4) + 4, cl = new Array(19).fill(0);
+        const order = [16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];
+        for (let i = 0; i < hc; i++) cl[order[i]] = bits(3);
+        const ct = tree(cl), lens = [];
+        while (lens.length < hl + hd) {
+          const v = decode(ct);
+          if (v < 16) { lens.push(v); continue; }
+          const times = v === 16 ? 3 + bits(2) : v === 17 ? 3 + bits(3) : 11 + bits(7);
+          const val = v === 16 ? lens[lens.length - 1] : 0;
+          for (let i = 0; i < times; i++) lens.push(val);
+        }
+        lit = tree(lens.slice(0, hl));
+        dist = tree(lens.slice(hl));
+      }
+      for (let v; (v = decode(lit)) !== 256;) {
+        if (v < 256) { put(v); continue; }
+        const len = LB[v - 257] + bits(LE[v - 257]);
+        const d = decode(dist), back = DB[d] + bits(DE[d]);
+        if (!(back <= n)) throw 'bad';
+        for (let i = 0; i < len; i++) put(out[n - back]);
+      }
+    }
+  } catch (e) { complete = false; }
+  return { bytes: out.slice(0, n), end: pos, complete };
+}
+
+function crc32(bytes) {
+  let c = 0xffffffff;
+  for (let i = 0; i < bytes.length; i++) c = CRC[(c ^ bytes[i]) & 255] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+function entryName(bytes) {
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
+  catch (e) { return new TextDecoder('windows-1252').decode(bytes); }
+}
+const safePath = name => name.replace(/\\/g, '/').split('/').filter(x => x && x !== '.' && x !== '..').join('/');
+
+// Cứu file ZIP sai chuẩn: bỏ qua mục lục, dò từng đầu mục "PK\3\4"
+async function scanZip(file) {
+  if (file.size > 3e8) return null;
+  const data = new Uint8Array(await file.arrayBuffer()), v = new DataView(data.buffer), list = [];
+  const sigAt = p => p + 4 <= data.length && data[p] === 0x50 && data[p + 1] === 0x4b &&
+    ((data[p + 2] === 3 && data[p + 3] === 4) || (data[p + 2] === 1 && data[p + 3] === 2) || (data[p + 2] === 5 && data[p + 3] === 6));
+  for (let p = 0; p + 30 <= data.length;) {
+    if (!(sigAt(p) && data[p + 2] === 3)) { p++; continue; }
+    const flags = v.getUint16(p + 6, true), method = v.getUint16(p + 8, true), csize = v.getUint32(p + 18, true);
+    const nameLen = v.getUint16(p + 26, true), from = p + 30 + nameLen + v.getUint16(p + 28, true);
+    if (flags & 1 || (method !== 0 && method !== 8)) return null;
+    const name = entryName(data.subarray(p + 30, p + 30 + nameLen)), path = safePath(name);
+    let bytes, end, complete = true;
+    if (method === 8) ({ bytes, end, complete } = inflate(data, from));
+    else {
+      end = from + csize;
+      if (!csize || end > data.length) {
+        end = from;
+        while (end < data.length && !sigAt(end)) end++;
+        if (flags & 8 && end - from >= 16 && v.getUint32(end - 16, true) === 0x08074b50) end -= 16;
+      }
+      bytes = data.slice(from, end);
+    }
+    if (path) list.push({ path, raw: path, dir: name.endsWith('/'), size: bytes.length, date: '', blob: new Blob([bytes]), broken: !complete });
+    p = Math.max(p + 30, complete ? end : from);
+  }
+  return list.length ? list : null;
+}
+
+// Dùng mục lục nếu nó đúng, nếu không thì dò lại toàn bộ file
+async function openZip(file) {
+  try {
+    const list = await readZip(file);
+    if (list && list.length) {
+      let ok = true;
+      for (const e of list) {
+        const h = new Uint8Array(await file.slice(e.offset, e.offset + 4).arrayBuffer());
+        if (h[0] !== 0x50 || h[1] !== 0x4b || h[2] !== 3 || h[3] !== 4) { ok = false; break; }
+      }
+      if (ok) return list;
+    }
+  } catch (e) { /* mục lục hỏng */ }
+  return scanZip(file);
+}
+
+async function unzip(e) {
+  if (e.blob) return { blob: e.blob, bad: e.broken };
+  const file = src.files[0];
+  const h = new DataView(await file.slice(e.offset, e.offset + 30).arrayBuffer());
+  const from = e.offset + 30 + h.getUint16(26, true) + h.getUint16(28, true);
+  let blob = file.slice(from, from + e.packed);
+  try {
+    if (e.method === 8) blob = await new Response(blob.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
+    if (crc32(new Uint8Array(await blob.arrayBuffer())) === e.crc) return { blob, bad: false };
+  } catch (err) { /* thử lại bằng bộ giải dễ tính bên dưới */ }
+  if (e.method !== 8) return { blob, bad: true };
+  const r = inflate(new Uint8Array(await file.slice(from).arrayBuffer()), 0);
+  return { blob: new Blob([r.bytes]), bad: !r.complete || crc32(r.bytes) !== e.crc };
+}
+
 async function open(fileList) {
   if (busy || !fileList.length) return;
   const files = [...fileList];
@@ -269,9 +453,19 @@ async function open(fileList) {
       const name = title.replace(/\.[^.]+$/, '') + '.tar';
       src = { files: [new File([r.files[0].blob], name)], main: name, password: '' };
     }
-    const r = await runWithPassword({ cmd: 'list' });
-    if (r.code > 1) throw new Error(lastError(r.log));
-    entries = addParents(parseList(r.log, src.main));
+    const sig = new Uint8Array(await src.files[0].slice(0, 4).arrayBuffer());
+    const isZip = src.files.length === 1 && ((sig[0] === 0x50 && sig[1] === 0x4b) || /\.(zip|jar)$/i.test(src.main));
+    const zip = isZip ? await openZip(src.files[0]) : null;
+    src.zip = !!zip;
+    src.sig = [...sig].map(x => x.toString(16).padStart(2, '0')).join(' ');
+    let r = { code: 0 };
+    if (zip) entries = addParents(zip);
+    else {
+      r = await runWithPassword({ cmd: 'list' });
+      const found = parseList(r.log, src.main);
+      if (r.code > 1 && !found.length) throw new Error(lastError(r.log));
+      entries = addParents(found);
+    }
     // Danh sách đọc được nhưng nội dung bị mã hóa: hỏi mật khẩu lúc giải nén
     cwd = ''; picked.clear(); $('search').value = '';
     const fs = entries.filter(e => !e.dir);
@@ -281,7 +475,8 @@ async function open(fileList) {
     render();
     status(r.code ? 'Mở được nhưng file nén có cảnh báo, một số mục có thể bị lỗi.' : '');
   } catch (e) {
-    status('Không mở được: ' + e.message, true);
+    const f = files[0];
+    status(`Không mở được: ${e.message} (file: ${f.name}, ${fmt(f.size)}, mã đầu: ${src.sig || '?'})`, true);
   } finally {
     busy = false;
   }
@@ -346,6 +541,16 @@ function render() {
 
 // Trả về danh sách {path, blob}; items = null nghĩa là tất cả
 async function unpack(items) {
+  if (src.zip) {
+    const files = [], bad = [];
+    for (const e of (items || entries).filter(x => !x.dir)) {
+      const r = await unzip(e);
+      files.push({ path: e.path, blob: r.blob });
+      if (r.bad) bad.push(e.path);
+    }
+    if (!files.length) throw new Error('Không có file nào để giải nén');
+    return { files, warn: bad.length ? 'có thể thiếu hoặc sai dữ liệu: ' + bad.slice(0, 3).join(', ') : '' };
+  }
   // Mục không có tên trong file nén (GZ đơn) thì giải nén toàn bộ
   const paths = items && items.every(e => e.raw !== null) ? items.map(e => e.raw) : null;
   const r = await runWithPassword({ cmd: 'extract', paths });
@@ -441,7 +646,6 @@ async function preview(e) {
   try {
     status('Đang mở ' + base(e.path) + '…');
     const { files, warn } = await unpack([e]);
-    if (warn) throw new Error(warn);
     const f = files.find(x => x.path === e.path) || files[0];
     const ext = e.path.split('.').pop().toLowerCase();
     const img = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', bmp: 'image/bmp', svg: 'image/svg+xml' }[ext];
@@ -461,7 +665,7 @@ async function preview(e) {
     $('pvDown').download = a.download;
     $('pvName').textContent = base(e.path);
     $('pvDlg').showModal();
-    status('');
+    status(warn, !!warn);
   } catch (err) {
     status('Lỗi: ' + err.message, true);
   } finally {
