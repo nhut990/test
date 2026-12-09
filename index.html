@@ -55,8 +55,8 @@
     .instrument-option:hover, .instrument-option:active { background: rgba(65,181,228,0.23); }
     .instrument-option.current { background: rgba(255,215,0,0.22); color: #FFD700; }
     .instrument-option:last-child { border-bottom: none; }
-    /* Mục "Bộ trống (pad)" nằm trên cùng, trước nhạc cụ số 1 */
-    .instrument-option.instrument-drumpad { background: rgba(255,152,0,0.20); color: #ffe08a; }
+    .instrument-option.drum-option { background: rgba(255,152,0,0.16); border-bottom: 1px solid rgba(255,255,255,0.25); }
+    .instrument-option.drum-option.current { background: rgba(255,215,0,0.22); }
     .instrument-search {
       position: sticky; top: 0; z-index: 2; width: 100%; box-sizing: border-box;
       padding: 8px 10px; font-size: 16px; border: none; outline: none;
@@ -168,6 +168,73 @@
       font-weight: bold;
     }
 
+    /* ===== DRUM PAD (mới) ===== */
+    .drum-panel {
+      display: none;
+      width: 100%; max-width: 640px; margin: 6px auto 0 auto; padding: 0 8px; box-sizing: border-box;
+      /* Chặn thu phóng, chặn bôi đen / sao chép chữ, chặn menu giữ lâu */
+      touch-action: none;
+      -webkit-user-select: none; user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body.drum-mode .drum-panel { display: flex; flex-direction: column; }
+    .drum-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+    .drum-title { color: #FFD700; font-weight: bold; font-size: 16px; text-shadow: 0 1px 3px rgba(0,0,0,.4); }
+    .drum-back {
+      background: linear-gradient(145deg, #2ac7ec, #1594bb); color: #fff; border: none; border-radius: 8px;
+      padding: 8px 14px; font-size: 14px; font-weight: bold; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,.25);
+      touch-action: manipulation; -webkit-user-select: none; user-select: none;
+    }
+    .drum-back:active { transform: scale(0.96); }
+    .drum-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding: 10px;
+      background: rgba(0,0,0,0.27); border-radius: 12px; box-sizing: border-box;
+      touch-action: none;
+    }
+    .drum-pad {
+      --c: #2ac7ec;
+      aspect-ratio: 1 / 1;
+      display: flex; align-items: center; justify-content: center; text-align: center;
+      padding: 4px; box-sizing: border-box; border-radius: 14px;
+      font-weight: bold; color: #fff; font-size: clamp(11px, 3.2vw, 17px); line-height: 1.15;
+      text-shadow: 0 1px 3px rgba(0,0,0,.5);
+      background-color: var(--c);
+      background-image: linear-gradient(160deg, rgba(255,255,255,.30), rgba(0,0,0,.28));
+      border: 2px solid rgba(255,255,255,.28);
+      box-shadow: 0 4px 0 rgba(0,0,0,.35);
+      cursor: pointer;
+      touch-action: none;
+      -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+      /* không transition: phản hồi tức thì khi chạm */
+    }
+    .drum-pad.active {
+      filter: brightness(1.5);
+      transform: translateY(3px) scale(0.97);
+      box-shadow: 0 1px 0 rgba(0,0,0,.35), 0 0 18px var(--c);
+    }
+    /* Chế độ sửa: kéo pad này chồng lên pad kia để hoán đổi vị trí */
+    .drum-tools { display: flex; gap: 6px; }
+    .drum-title { white-space: nowrap; }
+    #drumReset { display: none; }
+    body.drum-edit #drumReset { display: inline-block; }
+    #drumEdit.on { background: linear-gradient(145deg, #ff9800, #f44336); }
+    body.drum-edit .drum-pad { cursor: grab; outline: 2px dashed rgba(255,255,255,.75); outline-offset: -6px; }
+    .drum-pad.dragging {
+      position: relative; z-index: 5; cursor: grabbing; transition: none;
+      filter: brightness(1.15); box-shadow: 0 12px 26px rgba(0,0,0,.55);
+    }
+    .drum-pad.drop-target { outline: 3px solid #FFD700 !important; outline-offset: -4px; filter: brightness(1.35); }
+    .drum-pad.settling { transition: transform .16s ease-out; }
+    /* Khi đang ở Drum: chặn bôi đen mọi nơi (trừ ô tìm kiếm nhạc cụ) */
+    body.drum-mode, body.drum-mode *:not(input) {
+      -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+    }
+    body.drum-mode .piano-container,
+    body.drum-mode .piano-scrollbar-container,
+    body.drum-mode .control-bar,
+    body.drum-mode .tools-toggle { display: none !important; }
+
     /* Responsive */
     @media(max-width: 1000px){
       .container{padding:13px 0;}
@@ -213,70 +280,14 @@
         width:100%!important;max-width:none!important;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
       .piano-container::-webkit-scrollbar{display:none}
       .piano{margin:0}
-    }
 
-    /* ===== Chế độ BỘ TRỐNG (pad) toàn màn hình ===== */
-    .drum-overlay{
-      display:none; position:fixed; inset:0; z-index:2000; flex-direction:column;
-      background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);
-      -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;
-      -webkit-tap-highlight-color:transparent; touch-action:manipulation;
-    }
-    /* chống bôi đen / sao chép chữ / hiện kính lúp khi bấm nhanh */
-    .drum-overlay, .drum-overlay *{
-      -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;
-      -webkit-tap-highlight-color:transparent;
-    }
-    body.drum-mode .drum-overlay{display:flex}
-    body.drum-mode{overflow:hidden}
-    /* thông báo luôn nổi trên lớp trống */
-    body.drum-mode #alert{position:fixed;top:64px;left:50%;transform:translateX(-50%);margin:0;z-index:3000}
-    .drum-bar{
-      flex:0 0 auto; display:flex; align-items:center; gap:10px;
-      padding:8px 12px; padding-top:max(8px, env(safe-area-inset-top));
-      background:rgba(0,0,0,.35);
-    }
-    .drum-back{
-      border:none; border-radius:18px; padding:8px 14px; font-size:14px; font-weight:bold; color:#fff; cursor:pointer;
-      background:linear-gradient(145deg,#ff9800,#f44336); box-shadow:0 2px 6px rgba(0,0,0,.3); white-space:nowrap;
-    }
-    .drum-back:active{transform:scale(.96)}
-    .drum-title{flex:1; min-width:0; text-align:center; color:#FFD700; font-weight:bold; font-size:15px;
-      overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
-    .drum-grid{
-      flex:1 1 0; min-height:0; display:grid; gap:12px; padding:14px;
-      padding-bottom:max(14px, env(safe-area-inset-bottom));
-      grid-template-columns:repeat(2,1fr);
-      grid-template-rows:repeat(8,minmax(0,1fr));
-      overflow:hidden;
-    }
-    .drum-pad{
-      border:none; border-radius:28px; color:#fff; font-weight:bold; font-family:inherit;
-      font-size:clamp(16px,4.6vw,26px); cursor:pointer; padding:0 6px;
-      background:linear-gradient(135deg,#6656df 0%,#6fd0f5 100%);
-      box-shadow:0 6px 16px rgba(30,20,90,.30);
-      touch-action:none; -webkit-tap-highlight-color:transparent;
-      transition:transform .06s, filter .06s;
-    }
-    /* chế độ sắp xếp vị trí pad */
-    .drum-hint{display:none; flex:0 0 auto; align-items:center; justify-content:center; gap:12px; padding:6px 12px;
-      background:rgba(255,215,0,.18); color:#fff; font-size:13px; font-weight:bold}
-    body.drum-edit .drum-hint{display:flex}
-    .drum-hint button{border:none; border-radius:14px; padding:5px 12px; font-size:13px; font-weight:bold; color:#fff; cursor:pointer;
-      background:rgba(0,0,0,.35)}
-    .drum-edit-btn{border:none; border-radius:18px; padding:8px 12px; font-size:14px; font-weight:bold; color:#fff; cursor:pointer; white-space:nowrap;
-      background:linear-gradient(145deg,#6656df,#43dafc); box-shadow:0 2px 6px rgba(0,0,0,.3)}
-    body.drum-edit .drum-edit-btn{background:linear-gradient(145deg,#4caf50,#2e7d32)}
-    body.drum-edit .drum-pad{outline:3px dashed rgba(255,255,255,.8); outline-offset:-6px; cursor:grab}
-    .drum-pad.dragging{z-index:5; position:relative; transition:none; opacity:.92; box-shadow:0 12px 26px rgba(0,0,0,.45); cursor:grabbing}
-    .drum-pad.drop-target{filter:brightness(1.3); outline-color:#FFD700 !important}
-    .drum-pad.active{
-      transform:scale(.95); filter:brightness(1.25);
-      background:linear-gradient(135deg,#43dafc 0%,#b6f0ff 100%); color:#0d4a66;
-    }
-    @media (orientation: landscape){
-      .drum-grid{grid-template-columns:repeat(4,1fr); grid-template-rows:repeat(4,minmax(0,1fr)); gap:8px; padding:8px 12px}
-      .drum-pad{font-size:clamp(14px,2.6vw,22px); border-radius:18px}
+      /* Drum pad ở chế độ xoay ngang: phủ kín màn hình, 8 cột x 2 hàng */
+      body.drum-mode .drum-panel{position:fixed;top:44px;left:0;right:0;bottom:0;max-width:none;margin:0;padding:4px 8px 6px;z-index:150}
+      .drum-header{margin-bottom:4px}
+      .drum-back{padding:5px 12px;font-size:13px}
+      .drum-title{font-size:14px}
+      .drum-grid{flex:1;min-height:0;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(2,1fr);gap:8px;padding:6px}
+      .drum-pad{aspect-ratio:auto;font-size:clamp(10px,1.9vw,15px);border-radius:10px}
     }
   </style>
 </head>
@@ -327,6 +338,19 @@
     <div class="piano-container">
       <div class="piano" id="piano"></div>
     </div>
+
+    <!-- DRUM PAD: chỉ hiện khi chọn nhạc cụ "Drum" -->
+    <div class="drum-panel" id="drumPanel">
+      <div class="drum-header">
+        <button class="drum-back" id="drumBack" type="button">⬅ Piano</button>
+        <span class="drum-title">🥁 Drum Pad</span>
+        <div class="drum-tools">
+          <button class="drum-back" id="drumReset" type="button" title="Trả về vị trí mặc định">↺</button>
+          <button class="drum-back" id="drumEdit" type="button">✏️ Sửa</button>
+        </div>
+      </div>
+      <div class="drum-grid" id="drumGrid"></div>
+    </div>
   </div>
   <div class="created-by-footer">Created by Minh Nhựt</div>
   <div class="code-links-row">
@@ -334,21 +358,6 @@
     <a href="https://nhut990.github.io/piano/3/" target="_blank">Piano_3</a>
     <a href="https://nhut990.github.io/piano/4/" target="_blank">Piano_4</a>
     <a href="https://nhut990.github.io/piano/5/" target="_blank">Piano_5</a>
-  </div>
-
-  <!-- ===== Màn hình BỘ TRỐNG (pad) ===== -->
-  <div class="drum-overlay" id="drumOverlay">
-    <div class="drum-bar">
-      <button class="drum-back" id="drumBack">⬅ Về piano</button>
-      <div class="drum-title" id="drumTitle">🥁 Bộ trống</div>
-      <button class="drum-edit-btn" id="drumEdit">✏️ Sắp xếp</button>
-      <button class="sound-toggle muted" id="drumSound" aria-label="Bật/tắt âm">🔇</button>
-    </div>
-    <div class="drum-hint" id="drumHint">
-      <span>Kéo pad thả lên pad khác để đổi chỗ</span>
-      <button id="drumReset">↺ Đặt lại</button>
-    </div>
-    <div class="drum-grid" id="drumGrid"></div>
   </div>
 
   <!-- Âm thanh: SpessaSynth + soundfont sf3 (thay cho các file mp3 từng nốt) -->
@@ -403,7 +412,6 @@
     const PROCESSOR_URL = 'https://nhut990.github.io/piano/vendor/spessasynth_processor.min.js';
     const PIANO_PROGRAM = 0;    // 0 = Acoustic Grand Piano
     const VELOCITY = 100;       // lực nhấn
-    const DRUM_VELOCITY = 112;  // lực nhấn khi gõ pad trống
     const NOTE_MS = 1600;       // thời gian giữ nốt trước khi nhả (đuôi nốt tự tắt dần tự nhiên)
     const REVERB = 0.32;        // độ vang phòng nhỏ
     const ORDER = {"C":0,"C#":1,"D":2,"D#":3,"E":4,"F":5,"F#":6,"G":7,"G#":8,"A":9,"A#":10,"B":11};
@@ -413,27 +421,12 @@
       return 12 * (parseInt(m[2]) + 1) + ORDER[m[1]];
     }
 
-    // ====== BỘ TRỐNG: các pad (số nốt theo chuẩn General MIDI, kênh 10) ======
-    const DRUMPAD_ID = '__drumpad__';
-    const DRUM_PADS = [
-      { label: 'Kick',        midi: 36 }, { label: 'Snare',       midi: 38 },
-      { label: 'Hi-hat',      midi: 42 }, { label: 'Hi-hat mở',   midi: 46 },
-      { label: 'Tom cao',     midi: 50 }, { label: 'Tom giữa',    midi: 47 },
-      { label: 'Crash',       midi: 49 }, { label: 'Ride',        midi: 51 },
-      { label: 'Tom trầm',    midi: 45 }, { label: 'Tom sàn',     midi: 43 },
-      { label: 'Hi-hat đạp',  midi: 44 }, { label: 'Splash',      midi: 55 },
-      { label: 'Clap',        midi: 39 }, { label: 'Rim',         midi: 37 },
-      { label: 'Cowbell',     midi: 56 }, { label: 'Tambourine',  midi: 54 }
-    ];
-
     let audioContext = null, bus = null;
     let isMuted = true, isAudioActivated = false;
     let synth = null, synthPromise = null;
     let presets = [];                 // [{ id, name, bank, lsb, program, drum }] đọc từ sf3
     const presetById = new Map();
     let currentInstrument = null;     // preset đang chọn
-    let drumMode = false;             // đang ở màn hình trống?
-    let lastPianoInstrument = null;   // nhạc cụ đang dùng trước khi vào trống
 
     function buildOutput() {
       // synth → bus → (khô) loa, và bus → vang → loa
@@ -715,6 +708,251 @@
       }, NOTE_MS));
     }
 
+    // ====== DRUM PAD (MỚI) ======
+    const DRUM_ID = '__drum_pad__';
+    const DRUM_VELOCITY = 112;
+    const DRUM_NOTE_MS = 3000;      // chỉ để dọn voice; tiếng trống tự tắt theo mẫu âm
+    // Tên theo chuẩn General MIDI (tiếng Anh)
+    const DRUM_PADS = [
+      { name: 'Crash Cymbal',  note: 49, color: '#d99a00' },
+      { name: 'Ride Cymbal',   note: 51, color: '#d99a00' },
+      { name: 'Splash Cymbal', note: 55, color: '#d99a00' },
+      { name: 'Tambourine',    note: 54, color: '#8e44ad' },
+      { name: 'High Tom',      note: 50, color: '#2d7fd3' },
+      { name: 'Mid Tom',       note: 48, color: '#2d7fd3' },
+      { name: 'Low Tom',       note: 45, color: '#2d7fd3' },
+      { name: 'Floor Tom',     note: 41, color: '#2d7fd3' },
+      { name: 'Closed Hi-Hat', note: 42, color: '#12a39a' },
+      { name: 'Open Hi-Hat',   note: 46, color: '#12a39a' },
+      { name: 'Pedal Hi-Hat',  note: 44, color: '#12a39a' },
+      { name: 'Cowbell',       note: 56, color: '#8e44ad' },
+      { name: 'Bass Drum',     note: 36, color: '#d63a3a' },
+      { name: 'Snare',         note: 38, color: '#e8742a' },
+      { name: 'Rim Shot',      note: 37, color: '#e8742a' },
+      { name: 'Hand Clap',     note: 39, color: '#8e44ad' }
+    ];
+    let drumMode = false;
+    let pianoScrollSaved = 0;
+    const drumTimers = new Map();   // nốt trống -> timeout nhả
+
+    const viewportMeta = document.querySelector('meta[name="viewport"]');
+    const VIEWPORT_NORMAL = viewportMeta ? viewportMeta.getAttribute('content') : '';
+    function setZoomLock(on) {
+      if (!viewportMeta) return;
+      viewportMeta.setAttribute('content', on
+        ? 'width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no'
+        : VIEWPORT_NORMAL);
+    }
+
+    // Thứ tự pad (có thể đổi ở chế độ Sửa, được nhớ lại lần sau)
+    const DRUM_BY_NOTE = new Map(DRUM_PADS.map((d) => [d.note, d]));
+    const DEFAULT_DRUM_ORDER = DRUM_PADS.map((d) => d.note);
+    let drumOrder = DEFAULT_DRUM_ORDER.slice();
+    try {
+      const s = JSON.parse(localStorage.getItem('pianoDrumOrder'));
+      if (Array.isArray(s) && s.length === DEFAULT_DRUM_ORDER.length && DEFAULT_DRUM_ORDER.every((n) => s.includes(n))) drumOrder = s;
+    } catch (e) {}
+    function saveDrumOrder() {
+      try { localStorage.setItem('pianoDrumOrder', JSON.stringify(drumOrder)); } catch (e) {}
+    }
+    let drumEdit = false;
+    let padDrag = null;
+
+    function setDrumEdit(on) {
+      drumEdit = on;
+      document.body.classList.toggle('drum-edit', on);
+      const btn = document.getElementById('drumEdit');
+      btn.classList.toggle('on', on);
+      btn.textContent = on ? '✔ Xong' : '✏️ Sửa';
+      if (!on) endPadDrag(false);
+    }
+    function startPadDrag(e, pad) {
+      if (padDrag) return;   // mỗi lần chỉ kéo một pad
+      const rects = [...document.querySelectorAll('#drumGrid .drum-pad')]
+        .filter((p) => p !== pad).map((p) => ({ el: p, r: p.getBoundingClientRect() }));
+      padDrag = { pad, id: e.pointerId, x: e.clientX, y: e.clientY, rects, target: null };
+      pad.classList.remove('settling');
+      pad.classList.add('dragging');
+      try { pad.setPointerCapture(e.pointerId); } catch (err) {}
+    }
+    function onPadDragMove(e) {
+      if (!padDrag || e.pointerId !== padDrag.id) return;
+      e.preventDefault();
+      const dx = e.clientX - padDrag.x, dy = e.clientY - padDrag.y;
+      padDrag.pad.style.transform = `translate(${dx}px, ${dy}px) scale(1.06)`;
+      let hit = null;
+      for (const o of padDrag.rects) {
+        const r = o.r;
+        if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) { hit = o.el; break; }
+      }
+      if (hit !== padDrag.target) {
+        if (padDrag.target) padDrag.target.classList.remove('drop-target');
+        if (hit) hit.classList.add('drop-target');
+        padDrag.target = hit;
+      }
+    }
+    function endPadDrag(commit) {
+      if (!padDrag) return;
+      const { pad, target } = padDrag;
+      padDrag = null;
+      pad.classList.remove('dragging');
+      if (target) target.classList.remove('drop-target');
+      if (commit && target) {
+        // pad bị chồng sẽ nhảy về đúng chỗ cũ của pad được kéo (hoán đổi)
+        const a = drumOrder.indexOf(parseInt(pad.dataset.note, 10));
+        const b = drumOrder.indexOf(parseInt(target.dataset.note, 10));
+        if (a > -1 && b > -1) {
+          [drumOrder[a], drumOrder[b]] = [drumOrder[b], drumOrder[a]];
+          saveDrumOrder();
+          buildDrumPads();
+          return;
+        }
+      }
+      // thả ở chỗ trống: pad trượt về vị trí cũ
+      pad.classList.add('settling');
+      pad.style.transform = '';
+      setTimeout(() => pad.classList.remove('settling'), 180);
+    }
+
+    function buildDrumPads() {
+      const grid = document.getElementById('drumGrid');
+      grid.innerHTML = '';
+      drumOrder.map((n) => DRUM_BY_NOTE.get(n)).forEach((d) => {
+        const pad = document.createElement('div');
+        pad.className = 'drum-pad';
+        pad.dataset.note = d.note;
+        pad.style.setProperty('--c', d.color);
+        pad.textContent = d.name;
+        pad.setAttribute('role', 'button');
+        grid.appendChild(pad);
+      });
+    }
+
+    function playDrum(note) {
+      if (!audioContext || isMuted || !isAudioActivated || !synth) return;
+      if (audioContext.state === 'suspended') audioContext.resume().catch(() => {});
+      // Hi-hat đóng / đạp sẽ chặn tiếng Hi-hat mở (giống trống thật)
+      if (note === 42 || note === 44) {
+        if (drumTimers.has(46)) { clearTimeout(drumTimers.get(46)); drumTimers.delete(46); }
+        try { synth.noteOff(9, 46); } catch (e) {}
+      }
+      if (drumTimers.has(note)) clearTimeout(drumTimers.get(note));
+      synth.noteOn(9, note, DRUM_VELOCITY);
+      drumTimers.set(note, setTimeout(() => {
+        drumTimers.delete(note);
+        try { synth.noteOff(9, note); } catch (e) {}
+      }, DRUM_NOTE_MS));
+    }
+
+    function hitDrumPad(pad) {
+      // hiệu ứng nhấn hiện ngay lập tức
+      pad.classList.add('active');
+      if (pad._t) clearTimeout(pad._t);
+      pad._t = setTimeout(() => pad.classList.remove('active'), 110);
+      if (!isAudioActivated) {
+        showAlert("Bật âm bằng nút 🔇 trước khi chơi!");
+        return;
+      }
+      playDrum(parseInt(pad.dataset.note, 10));
+    }
+
+    function initDrumPad() {
+      buildDrumPads();
+      const grid = document.getElementById('drumGrid');
+
+      // Pointer events: phản hồi ngay khi chạm, hỗ trợ đa điểm (nhiều ngón cùng lúc)
+      grid.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        const pad = e.target.closest('.drum-pad');
+        if (!pad) return;
+        e.preventDefault();
+        if (drumEdit) { startPadDrag(e, pad); return; }   // chế độ Sửa: kéo để đổi chỗ, không phát tiếng
+        hitDrumPad(pad);
+      });
+      grid.addEventListener('pointermove', onPadDragMove);
+      grid.addEventListener('pointerup', (e) => { if (padDrag && e.pointerId === padDrag.id) endPadDrag(true); });
+      grid.addEventListener('pointercancel', (e) => { if (padDrag && e.pointerId === padDrag.id) endPadDrag(false); });
+
+      document.getElementById('drumEdit').addEventListener('click', () => setDrumEdit(!drumEdit));
+      document.getElementById('drumReset').addEventListener('click', () => {
+        drumOrder = DEFAULT_DRUM_ORDER.slice();
+        saveDrumOrder();
+        buildDrumPads();
+      });
+      // Chặn cuộn / thu phóng / bấm đúp / menu giữ lâu ngay trên vùng pad
+      grid.addEventListener('touchstart', (e) => { e.preventDefault(); }, { passive: false });
+      grid.addEventListener('touchmove', (e) => { e.preventDefault(); }, { passive: false });
+      grid.addEventListener('contextmenu', (e) => e.preventDefault());
+
+      document.getElementById('drumBack').addEventListener('click', () => {
+        leaveDrumMode();
+        selectDefaultPreset();      // quay lại Acoustic Grand Piano
+        buildInstrumentList();
+      });
+
+      // ----- Chặn thu phóng & sao chép chữ khi đang ở chế độ Drum -----
+      const inInput = (e) => {
+        const el = e.target && e.target.nodeType === 1 ? e.target : (e.target && e.target.parentElement);
+        return !!(el && el.closest && el.closest('input'));
+      };
+      ['gesturestart', 'gesturechange', 'gestureend'].forEach((ev) => {
+        document.addEventListener(ev, (e) => { if (drumMode) e.preventDefault(); }, { passive: false });
+      });
+      let lastTouchEnd = 0;
+      document.addEventListener('touchend', (e) => {
+        if (!drumMode) return;
+        if (e.target.closest && e.target.closest('.instrument-selector, .drum-header')) return;
+        const now = Date.now();
+        if (now - lastTouchEnd < 400) e.preventDefault();   // chặn bấm đúp để zoom
+        lastTouchEnd = now;
+      }, { passive: false });
+      document.addEventListener('touchmove', (e) => {
+        if (drumMode && e.touches.length > 1) e.preventDefault();   // chặn chụm 2 ngón
+      }, { passive: false });
+      document.addEventListener('wheel', (e) => { if (drumMode && e.ctrlKey) e.preventDefault(); }, { passive: false });
+      document.addEventListener('dblclick', (e) => { if (drumMode && !inInput(e)) e.preventDefault(); });
+      document.addEventListener('selectstart', (e) => { if (drumMode && !inInput(e)) e.preventDefault(); });
+      document.addEventListener('contextmenu', (e) => { if (drumMode && !inInput(e)) e.preventDefault(); });
+    }
+
+    function stopAllSounds() {
+      for (const t of ringTimers.values()) clearTimeout(t);
+      ringTimers.clear();
+      for (const t of drumTimers.values()) clearTimeout(t);
+      drumTimers.clear();
+      try { if (synth) synth.stopAll(); } catch (e) {}
+    }
+
+    function enterDrumMode() {
+      if (!synth || drumMode) return;
+      stopAllSounds();
+      pianoScrollSaved = document.querySelector('.piano-container').scrollLeft;
+      // chọn bộ trống chuẩn (Standard Kit) cho kênh 10
+      const kit = presets.find((p) => p.drum && p.program === 0) || presets.find((p) => p.drum);
+      if (kit) { try { synth.programChange(9, kit.program); } catch (e) {} }
+      drumMode = true;
+      currentInstrument = { id: DRUM_ID, name: 'Drum', bank: 0, lsb: 0, program: 0, drum: true };
+      document.body.classList.remove('tools-open');
+      document.body.classList.add('drum-mode');
+      setZoomLock(true);
+      try { window.getSelection().removeAllRanges(); } catch (e) {}
+      instrumentName.textContent = '🥁 Drum';
+    }
+
+    function leaveDrumMode() {
+      if (!drumMode) return;
+      setDrumEdit(false);
+      drumMode = false;
+      document.body.classList.remove('drum-mode');
+      setZoomLock(false);
+      stopAllSounds();
+      // vẽ lại piano (kích thước có thể đổi khi đang ẩn) và trả lại vị trí cuộn
+      renderPiano();
+      const pc = document.querySelector('.piano-container');
+      pc.scrollLeft = pianoScrollSaved;
+      updateScrollbarThumb();
+    }
+
     // ====== ĐỔI TIẾNG (danh sách âm sắc lấy từ sf3) ======
     function readPresets() {
       const raw = synth.presetList || (synth.soundBankManager && synth.soundBankManager.presetList) || [];
@@ -745,47 +983,45 @@
     const presetLabel = (p) => p.drum ? `🥁 ${p.name}` : `${p.bank ? p.bank + ':' : ''}${p.program + 1}. ${p.name}`;
     const presetTitle = (p) => (p.drum ? '🥁 ' : '🎹 ') + p.name;
 
-    // bộ trống mặc định = Standard Kit (bank 0, program 0), nếu không có thì lấy bộ trống đầu tiên
-    function defaultDrumKit() {
-      return presets.find((p) => p.drum && p.bank === 0 && p.lsb === 0 && p.program === 0)
-        || presets.find((p) => p.drum) || null;
-    }
-
     function buildInstrumentList() {
       const f = instrumentSearch.value.trim().toLowerCase();
       instrumentList.innerHTML = '';
       let shown = 0;
-
-      // Mục đặc biệt nằm TRÊN CÙNG (trước nhạc cụ số 1): mở màn hình trống pad
-      const drumTxt = '🥁 Bộ trống (pad)';
-      if (!f || drumTxt.toLowerCase().includes(f) || 'drum'.includes(f)) {
+      // "Drum" luôn nằm đầu tiên và không tính vào số thứ tự
+      if (!f || 'drum trống trong pad'.includes(f)) {
         const b = document.createElement('button');
-        b.className = 'instrument-option instrument-drumpad' + (drumMode && currentInstrument === defaultDrumKit() ? ' current' : '');
-        b.dataset.id = DRUMPAD_ID;
-        b.textContent = drumTxt;
+        b.className = 'instrument-option drum-option' + (drumMode ? ' current' : '');
+        b.dataset.id = DRUM_ID;
+        b.textContent = '🥁 Drum';
         instrumentList.appendChild(b);
         shown++;
       }
-
       presets.forEach((p) => {
         if (f && !p.name.toLowerCase().includes(f)) return;
         const b = document.createElement('button');
-        b.className = 'instrument-option' + (currentInstrument && currentInstrument.id === p.id ? ' current' : '');
+        b.className = 'instrument-option' + (!drumMode && currentInstrument && currentInstrument.id === p.id ? ' current' : '');
         b.dataset.id = p.id;
         b.textContent = presetLabel(p);
         instrumentList.appendChild(b);
         shown++;
       });
-      if (!shown || (!presets.length && !f)) {
+      if (!presets.length) {
         const d = document.createElement('div');
         d.className = 'instrument-empty';
-        d.textContent = presets.length || f ? 'Không tìm thấy nhạc cụ' : 'Đang tải nhạc cụ...';
+        d.textContent = 'Đang tải nhạc cụ...';
+        instrumentList.appendChild(d);
+      } else if (!shown) {
+        const d = document.createElement('div');
+        d.className = 'instrument-empty';
+        d.textContent = 'Không tìm thấy nhạc cụ';
         instrumentList.appendChild(d);
       }
     }
     function selectInstrument(id) {
+      if (id === DRUM_ID) { enterDrumMode(); return; }
       const p = presetById.get(id);
       if (!p || !synth) return;
+      if (drumMode) leaveDrumMode();
       // cắt các nốt đang ngân của tiếng cũ trước khi đổi
       for (const t of ringTimers.values()) clearTimeout(t);
       ringTimers.clear();
@@ -805,80 +1041,6 @@
         || presets.find((p) => !p.drum) || presets[0];
       if (def) selectInstrument(def.id);
     }
-
-    // ====== CHẾ ĐỘ BỘ TRỐNG (PAD) ======
-    const drumOverlay = document.getElementById('drumOverlay');
-    const drumGrid = document.getElementById('drumGrid');
-    const drumTitle = document.getElementById('drumTitle');
-    const drumBack = document.getElementById('drumBack');
-    const drumSound = document.getElementById('drumSound');
-
-    function playDrum(midi) {
-      if (!isAudioActivated) { showAlert('Bật âm bằng nút 🔇 trước khi chơi!'); return; }
-      if (isMuted) { showAlert('Đang tắt âm — bấm 🔇 để bật'); return; }
-      if (!audioContext || !synth) return;
-      initAudioContext();
-      const k = '9:' + midi;
-      if (ringTimers.has(k)) { clearTimeout(ringTimers.get(k)); try { synth.noteOff(9, midi); } catch (e) {} }
-      synth.noteOn(9, midi, DRUM_VELOCITY);
-      ringTimers.set(k, setTimeout(() => {
-        ringTimers.delete(k);
-        try { synth.noteOff(9, midi); } catch (e) {}
-      }, NOTE_MS));
-    }
-
-    function buildDrumPads() {
-      drumGrid.innerHTML = '';
-      DRUM_PADS.forEach((pd) => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'drum-pad';
-        b.textContent = pd.label;
-        b.dataset.midi = pd.midi;
-        // pointerdown hỗ trợ nhiều ngón cùng lúc (cảm ứng) và chuột
-        b.addEventListener('pointerdown', (e) => {
-          e.preventDefault();
-          b.classList.add('active');
-          playDrum(pd.midi);
-        });
-        const release = () => setTimeout(() => b.classList.remove('active'), 80);
-        b.addEventListener('pointerup', release);
-        b.addEventListener('pointercancel', release);
-        b.addEventListener('pointerleave', release);
-        b.addEventListener('contextmenu', (e) => e.preventDefault());
-        drumGrid.appendChild(b);
-      });
-    }
-
-    function enterDrumMode(kit) {
-      if (!synth) { showAlert('Đang tải âm thanh, vui lòng đợi…'); return; }
-      kit = kit || defaultDrumKit();
-      if (!kit) { showAlert('Soundfont không có bộ trống'); return; }
-      if (!drumMode && currentInstrument && !currentInstrument.drum) lastPianoInstrument = currentInstrument;
-      selectInstrument(kit.id);          // chuyển kênh 10 sang bộ trống này
-      drumMode = true;
-      document.body.classList.remove('tools-open');
-      document.body.classList.add('drum-mode');
-      drumTitle.textContent = presetTitle(kit);
-      buildInstrumentList();
-    }
-    function exitDrumMode() {
-      if (!drumMode) return;
-      drumMode = false;
-      document.body.classList.remove('drum-mode');
-      drumGrid.querySelectorAll('.drum-pad.active').forEach((b) => b.classList.remove('active'));
-      // quay về nhạc cụ trước đó (mặc định: piano số 1)
-      const back = lastPianoInstrument && presetById.get(lastPianoInstrument.id);
-      if (back) selectInstrument(back.id); else selectDefaultPreset();
-      buildInstrumentList();
-      requestAnimationFrame(renderPiano);
-    }
-    drumBack.addEventListener('click', exitDrumMode);
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && drumMode) exitDrumMode(); });
-    // nút bật/tắt âm trong màn hình trống = nút âm chính
-    drumSound.addEventListener('click', () => soundToggle.click());
-    buildDrumPads();
-
     instrumentCurrent.addEventListener('click', () => {
       instrumentDropdown.classList.toggle('open');
       dropdownArrow.textContent = instrumentDropdown.classList.contains('open') ? '▲' : '▼';
@@ -887,14 +1049,8 @@
     instrumentList.addEventListener('click', (e) => {
       const btn = e.target.closest('.instrument-option');
       if (!btn) return;
-      const id = btn.dataset.id;
-      if (id === DRUMPAD_ID) {
-        enterDrumMode();
-      } else {
-        const p = presetById.get(id);
-        if (p && p.drum) enterDrumMode(p);      // chọn bộ trống nào trong danh sách cũng mở màn hình pad
-        else { selectInstrument(id); buildInstrumentList(); }
-      }
+      selectInstrument(btn.dataset.id);
+      buildInstrumentList();
       instrumentDropdown.classList.remove('open');
       dropdownArrow.textContent = '▼';
     });
@@ -908,14 +1064,6 @@
     const soundToggle = document.getElementById('soundToggle');
     const soundIcon = document.getElementById('soundIcon');
     const soundStatus = document.getElementById('soundStatus');
-    // giữ nút âm trong màn hình trống đồng bộ với nút âm chính
-    function syncDrumSound() {
-      drumSound.textContent = soundIcon.textContent;
-      drumSound.classList.toggle('muted', soundToggle.classList.contains('muted'));
-      drumSound.disabled = soundToggle.disabled;
-    }
-    new MutationObserver(syncDrumSound).observe(soundIcon, { childList: true, characterData: true, subtree: true });
-    new MutationObserver(syncDrumSound).observe(soundToggle, { attributes: true, attributeFilter: ['class', 'disabled'] });
     soundToggle.addEventListener('click', async () => {
       if (!isAudioActivated) {
         soundToggle.disabled = true;
@@ -991,9 +1139,9 @@
       initAudioContext();
       renderPiano();
       initPianoTouchAndMouse();
+      initDrumPad();
       initScrollbarEvents();
       updateScrollbarThumb();
-      buildInstrumentList();    // hiện sẵn mục "Bộ trống (pad)" trong lúc chờ tải
       try {
         await initSynth();      // tải soundfont ngầm ngay khi mở trang
         const ls = document.getElementById('loadingStatus');
