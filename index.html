@@ -224,8 +224,10 @@
       position: relative; z-index: 5; cursor: grabbing; transition: none;
       filter: brightness(1.15); box-shadow: 0 12px 26px rgba(0,0,0,.55);
     }
-    .drum-pad.drop-target { outline: 3px solid #FFD700 !important; outline-offset: -4px; filter: brightness(1.35); }
-    .drum-pad.settling { transition: transform .16s ease-out; }
+    /* pad bị chồng: đổi màu nhẹ + trượt về chỗ của pad đang kéo để báo hiệu sẽ hoán đổi */
+    body.drum-edit .drum-pad:not(.dragging) { transition: transform .18s ease-out, filter .18s ease-out; }
+    .drum-pad.drop-target { filter: hue-rotate(40deg) brightness(1.3) saturate(1.2); }
+    .drum-pad.settling { position: relative; z-index: 4; transition: transform .16s ease-out; }
     /* Khi đang ở Drum: chặn bôi đen mọi nơi (trừ ô tìm kiếm nhạc cụ) */
     body.drum-mode, body.drum-mode *:not(input) {
       -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
@@ -770,7 +772,7 @@
       if (padDrag) return;   // mỗi lần chỉ kéo một pad
       const rects = [...document.querySelectorAll('#drumGrid .drum-pad')]
         .filter((p) => p !== pad).map((p) => ({ el: p, r: p.getBoundingClientRect() }));
-      padDrag = { pad, id: e.pointerId, x: e.clientX, y: e.clientY, rects, target: null };
+      padDrag = { pad, id: e.pointerId, x: e.clientX, y: e.clientY, rects, target: null, origin: pad.getBoundingClientRect() };
       pad.classList.remove('settling');
       pad.classList.add('dragging');
       try { pad.setPointerCapture(e.pointerId); } catch (err) {}
@@ -786,29 +788,41 @@
         if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) { hit = o.el; break; }
       }
       if (hit !== padDrag.target) {
-        if (padDrag.target) padDrag.target.classList.remove('drop-target');
-        if (hit) hit.classList.add('drop-target');
+        // pad cũ được chồng trước đó: trả về chỗ của nó
+        if (padDrag.target) {
+          padDrag.target.classList.remove('drop-target');
+          padDrag.target.style.transform = '';
+        }
+        // pad đang bị chồng: đổi màu nhẹ và chạy về chỗ trống của pad đang kéo
+        if (hit) {
+          const o = padDrag.rects.find((x) => x.el === hit);
+          hit.classList.add('drop-target');
+          hit.style.transform = `translate(${padDrag.origin.left - o.r.left}px, ${padDrag.origin.top - o.r.top}px)`;
+        }
         padDrag.target = hit;
       }
     }
     function endPadDrag(commit) {
       if (!padDrag) return;
-      const { pad, target } = padDrag;
+      const { pad, target, origin, rects } = padDrag;
       padDrag = null;
       pad.classList.remove('dragging');
-      if (target) target.classList.remove('drop-target');
       if (commit && target) {
-        // pad bị chồng sẽ nhảy về đúng chỗ cũ của pad được kéo (hoán đổi)
+        // hoán đổi: pad được kéo trượt vào chỗ của pad bị chồng (pad kia đã ở chỗ cũ của nó)
         const a = drumOrder.indexOf(parseInt(pad.dataset.note, 10));
         const b = drumOrder.indexOf(parseInt(target.dataset.note, 10));
-        if (a > -1 && b > -1) {
+        const o = rects.find((x) => x.el === target);
+        if (a > -1 && b > -1 && o) {
           [drumOrder[a], drumOrder[b]] = [drumOrder[b], drumOrder[a]];
           saveDrumOrder();
-          buildDrumPads();
+          pad.classList.add('settling');
+          pad.style.transform = `translate(${o.r.left - origin.left}px, ${o.r.top - origin.top}px)`;
+          setTimeout(buildDrumPads, 180);
           return;
         }
       }
-      // thả ở chỗ trống: pad trượt về vị trí cũ
+      // thả ở chỗ trống (hoặc huỷ): mọi thứ trượt về vị trí cũ
+      if (target) { target.classList.remove('drop-target'); target.style.transform = ''; }
       pad.classList.add('settling');
       pad.style.transform = '';
       setTimeout(() => pad.classList.remove('settling'), 180);
