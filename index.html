@@ -241,7 +241,7 @@
         </div>
       </div>
     </div>
-    <div class="loading-status" id="loadingStatus">Bấm 🔇 để tải và bật tiếng</div>
+    <div class="loading-status" id="loadingStatus">⏳ Đang tải soundfont...</div>
     <div id="alert"></div>
     <div class="piano-container">
       <div class="piano" id="piano"></div>
@@ -394,14 +394,19 @@
       return buf.buffer;
     }
 
+    // tải trước file soundfont (chưa tạo âm thanh), dùng chung khi bấm 🔇
+    let sfPromise = null;
+    const getSoundFont = () => sfPromise ||= loadSoundFont().catch((e) => { sfPromise = null; throw e; });
+
     function initSynth() {
       if (!synthPromise) {
         synthPromise = (async () => {
           initAudioContext();
           const [sf] = await Promise.all([
-            loadSoundFont(),
+            getSoundFont(),
             audioContext.audioWorklet.addModule(PROCESSOR_URL)
           ]);
+          sfPromise = null;
           const s = new WorkletSynthesizer(audioContext);
           s.connect(bus);
           await s.soundBankManager.addSoundBank(sf, 'main');
@@ -840,6 +845,9 @@
       initPianoTouchAndMouse();
       initScrollbarEvents();
       updateScrollbarThumb();
+      const ls = document.getElementById('loadingStatus');
+      getSoundFont().then(() => { ls.textContent = '✅ Đã tải xong, bấm 🔇 để bật tiếng'; },
+        (e) => { ls.textContent = '❌ Không thể tải soundfont: ' + e.message; });
     });
     (function() {
       const pianoContainer = document.querySelector('.piano-container');
